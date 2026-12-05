@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+!data/.gitkeep
+runs/
+.pytest_cache/
+
+# private session logs and local tooling
+transcripts/
+.idea/
+.DS_Store
+.claude/

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenance: Guides</title>
+<meta name="description" content="Guides to Provenance, a question-answering system over company documents that cites a source for every sentence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f3156;--panel2:#143c66;--ink:#ffffff;--muted:#c3d6e8;--sky:#8fd3ff;--pink:#ff5c8a;--rule:rgba(143,211,255,.22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(40px,6vw,68px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.lede{font-size:20px;color:var(--muted);max-width:60ch;margin:0 0 36px}
+a{color:var(--sky)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:18px}
+a.card{display:block;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--rule);border-radius:18px;padding:26px 26px 22px}
+a.card:hover,a.card:focus-visible{border-color:var(--sky);outline:none}
+.card .n{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--sky);text-transform:uppercase}
+.card h2{font-weight:300;font-size:32px;line-height:1.1;letter-spacing:-.01em;margin:8px 0 10px}
+.card p{margin:0 0 14px;color:var(--muted)}
+.card .meta{font-size:14px;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px;margin:0}
+.card .go{color:var(--sky);font-weight:600}
+.more{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:12px}
+.more a{display:block;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;text-decoration:none;min-height:44px}
+.more a:hover{border-color:var(--sky)}
+.more b{display:block;color:var(--ink);font-weight:600}
+.more span{font-size:15px;color:var(--muted)}
+footer{color:var(--muted);font-size:15px;border-top:1px solid var(--rule);padding-top:20px;margin-top:48px}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <h1>Provenance</h1>
+  <p class="lede">A question-answering system over a company's Slack, email, Jira and docs that cites the exact source for every sentence, and deletes any sentence it can't cite. These two guides explain how it was built, written for someone new to AI engineering.</p>
+  <div class="cards">
+    <a class="card" href="tutorial/">
+      <span class="n">Start here · 1</span>
+      <h2>Field Guide</h2>
+      <p>The ideas, decisions and trade-offs: RAG, chunking, embeddings, hybrid search, reranking, citations, evals and shipping. Everyday analogies, and the measurement that settled each decision.</p>
+      <p class="meta">13 sections · 26 quiz questions · <span class="go">Read →</span></p>
+    </a>
+    <a class="card" href="architecture/">
+      <span class="n">Then · 2</span>
+      <h2>Architecture and Code Walkthrough</h2>
+      <p>A clickable map of the whole system first, then each component in turn: what it does, its key functions, real code excerpts, and why it is built that way.</p>
+      <p class="meta">14 sections · 28 quiz questions · <span class="go">Read →</span></p>
+    </a>
+  </div>
+  <div class="more">
+    <a href="https://github.com/vijaybhorems/provenance"><b>Source code</b><span>The repository on GitHub</span></a>
+    <a href="https://github.com/vijaybhorems/provenance/blob/main/docs/DECISIONS.md"><b>DECISIONS.md</b><span>Every design choice and its reasoning</span></a>
+    <a href="https://github.com/vijaybhorems/provenance/blob/main/docs/RESULTS.md"><b>RESULTS.md</b><span>What the evals measured</span></a>
+  </div>
+  <footer>Built on EnterpriseRAG-Bench with Claude, OpenAI embeddings, Qdrant, Cohere Rerank, FastAPI and Cloud Run. Numbers come from a 47,599-document development corpus.</footer>
+</div></main>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Uploaded to Cloud Build by `gcloud run deploy --source .` -- keep secrets and data out.
+.env
+.env.*
+.venv/
+data/
+runs/
+tests/
+docs/
+deploy/
+.git/
+__pycache__/
+*.pyc
+.claude/
+transcripts/

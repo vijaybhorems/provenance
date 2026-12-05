@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenance: Architecture and Code Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a patient senior engineer showing a new teammate round the codebase
+   IDEA a building tour: first the floor plan from the lobby, then each room with its door open
+   PICTURE one floor plan of the whole system, every box a file you can click into
+   COLOUR deep sea ground (same as the Field Guide), white ink, sky for analogies and paths, pink for gotchas
+   TYPE Hanken Grotesk 300 very large for titles, Hanken Grotesk for text, monospace for code
+   LAYOUT top strip with title and the floor plan; then one band per component, explanation beside its code; phone stacks */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f3156;--panel2:#143c66;--ink:#ffffff;--muted:#c3d6e8;--sky:#8fd3ff;--pink:#ff5c8a;--rule:rgba(143,211,255,.22);--green:#7ee0b0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,4.5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+h1{font-weight:300;font-size:clamp(36px,5.2vw,62px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance;max-width:20ch}
+h2{font-weight:300;font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance;max-width:24ch}
+h3{font-size:19px;font-weight:600;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:68ch}
+.lede{font-size:20px;color:var(--muted);max-width:60ch}
+a{color:var(--sky)}
+strong{font-weight:600}
+code{font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(143,211,255,.12);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:#061a2e;border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0 0 16px}
+.scroll{overflow-x:auto}
+.toc{position:relative;z-index:5;background:#08203a;border-block:1px solid var(--rule);display:flex;gap:6px;padding:10px max(5vw,16px);white-space:nowrap}
+.toc a{flex:none;color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.toc a:hover,.toc a:focus-visible{background:var(--panel2);color:var(--ink);outline:none}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:899px){.two{grid-template-columns:minmax(0,1fr)}}
+.analogy{background:var(--panel2);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;margin:0 0 18px}
+.alt .analogy{background:#0a2a4a}
+.analogy b{display:block;color:var(--sky);font-weight:600;margin-bottom:4px;font-size:15px}
+.analogy p{margin:0;max-width:none}
+.dt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:18px 0}
+@media(max-width:600px){.dt{grid-template-columns:minmax(0,1fr)}}
+.dt div{border-top:2px solid var(--rule);padding-top:10px}
+.dt div.cost{border-top-color:var(--pink)}
+.dt span{display:block;font-size:14px;color:var(--muted);margin-bottom:2px}
+.lesson{color:var(--sky);font-weight:600;max-width:68ch}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--muted);margin-top:10px;max-width:68ch}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.static{display:block;width:100%;height:auto;min-width:540px}
+.rows{display:grid;gap:10px;margin:8px 0 6px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.row .lab{color:var(--muted)}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{background:rgba(143,211,255,.10);border-radius:6px;height:22px;position:relative;overflow:hidden}
+.bar{height:100%;background:var(--sky);border-radius:6px}
+.bar.p{background:var(--pink)}
+.bar.w{background:#ffffff}
+.pair .track{height:12px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--muted);margin:6px 0 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.pick td{color:var(--ink);font-weight:600}
+.funnel{display:grid;gap:8px;margin:6px 0}
+.fstep{background:var(--panel2);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:0 auto;text-align:center}
+.fstep b{display:block;font-size:24px;font-weight:300;letter-spacing:-.01em}
+.fstep span{color:var(--muted);font-size:15px}
+.mock{background:#f7fbff;color:#10243a;border-radius:14px;padding:20px 22px;font-size:16px;line-height:1.6;box-shadow:0 0 0 1px var(--rule)}
+.mock .q{font-weight:600;margin-bottom:10px}
+.mock sup{color:#0b63b6;font-weight:700}
+.mock .drop{text-decoration:line-through;text-decoration-color:#d81b5a;text-decoration-thickness:2px;color:#7a8594}
+.mock .note{display:inline-block;background:#ffe3ec;color:#a3123f;border-radius:6px;padding:0 6px;font-size:14px;margin-left:4px}
+.mock ol{margin:12px 0 0;padding-left:20px;font-size:14px;color:#3b4b5e}
+.layers{counter-reset:l;list-style:none;padding:0;margin:0 0 14px}
+.layers li{counter-increment:l;padding:12px 0 12px 46px;position:relative;border-bottom:1px solid var(--rule);max-width:68ch}
+.layers li::before{content:counter(l);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--sky);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:10px 0 18px}
+.metric{background:var(--panel2);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.metric b{display:block;font-size:17px;margin-bottom:4px}
+.metric p{font-size:15px;margin:0;color:var(--muted)}
+.metric em{font-style:normal;color:var(--sky)}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:2px;background:var(--rule)}
+.tl li{position:relative;padding:0 0 22px 48px}
+.tl li::before{content:"";position:absolute;left:8px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--sky)}
+.tl li.bad::before{border-color:var(--pink)}
+.tl li.good::before{border-color:var(--green);background:var(--green)}
+.tl li.find::before{border-color:#fff;background:#fff}
+.tl h4{margin:0 0 4px;font-size:17px;font-weight:600}
+.tl p{margin:0;font-size:16px;color:var(--muted)}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.chip.bad{background:var(--pink);color:#2b0010}
+.chip.good{background:var(--green);color:#03281a}
+.chip.find{background:#fff;color:var(--bg)}
+.stack{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.stack div{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--bg);white-space:nowrap;overflow:hidden}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:12px;counter-reset:r;list-style:none;padding:0;margin:0}
+.rules li{background:var(--panel2);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;font-size:16px}
+.rules li b{display:block;margin-bottom:4px;font-size:17px}
+dl.gloss{display:grid;grid-template-columns:minmax(9em,14em) minmax(0,1fr);gap:0;margin:0}
+dl.gloss dt{font-weight:600;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+dl.gloss dd{margin:0;padding:10px 0;border-bottom:1px solid var(--rule);color:var(--muted)}
+@media(max-width:600px){dl.gloss{grid-template-columns:minmax(0,1fr)}dl.gloss dt{border-bottom:0;padding-bottom:0}.row{grid-template-columns:7.5em minmax(0,1fr) 4em;font-size:14px}table{font-size:14px}th,td{padding:7px 6px}body{font-size:16px}.lede{font-size:18px}}
+.foot{color:var(--muted);font-size:15px}
+.hero-fig{height:380px;margin-top:22px}
+@media(prefers-reduced-motion:no-preference){.token{animation:ride 7s linear infinite}}
+@keyframes ride{from{offset-distance:0%}to{offset-distance:100%}}
+.quiz{margin-top:clamp(28px,4vw,48px);border:1px solid var(--rule);border-radius:16px;padding:clamp(18px,2.5vw,28px);background:var(--panel)}
+.alt .quiz{background:#0a2a4a}
+.quiz-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;margin-bottom:6px}
+.quiz-head h3{margin:0;font-size:22px;font-weight:600}
+.quiz-score{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:22px 32px;margin-top:12px}
+.qq p.qt{font-weight:600;margin:0 0 10px;max-width:none}
+.opts{display:grid;gap:8px}
+button.opt{display:block;width:100%;text-align:left;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--panel2);color:var(--ink);font:inherit;font-size:16px;line-height:1.4;cursor:pointer}
+button.opt:hover:not(:disabled){border-color:var(--sky)}
+button.opt:focus-visible,.qreset:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button.opt:disabled{cursor:default}
+button.opt.right{background:#0e4535;border-color:var(--green)}
+button.opt.wrong{background:#4a1630;border-color:var(--pink)}
+button.opt.dim{opacity:.6}
+.why{font-size:15px;color:var(--muted);margin:10px 0 0;max-width:none}
+.why b{color:var(--ink)}
+.why.ok b{color:var(--green)}
+.why.no b{color:var(--pink)}
+.qreset{margin-top:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--sky);font:inherit;font-size:15px;cursor:pointer}
+.qreset:hover{border-color:var(--sky)}
+.tally{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 22px;font-size:17px}
+.tally b{font-size:28px;font-weight:300;font-variant-numeric:tabular-nums}
+.tally .track{flex:1 1 200px;max-width:420px;height:12px}
+
+.mapfig{margin-top:22px}
+.mapfig svg{display:block;width:100%;height:auto}
+.mapfig a{cursor:pointer}
+.mapfig a:hover rect.box,.mapfig a:focus-visible rect.box{stroke:#8fd3ff;stroke-width:2}
+.mapfig a:focus-visible{outline:none}
+.where{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 18px;font-size:13px}
+.where .lane{color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:2px}
+.where .sep{width:1px;height:20px;background:var(--rule);margin:0 6px}
+.where a{color:var(--muted);text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:3px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;min-height:28px;display:inline-flex;align-items:center}
+.where a:hover{border-color:var(--sky);color:var(--ink)}
+.where a.here{background:var(--sky);color:var(--bg);border-color:var(--sky);font-weight:700}
+.kicker{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sky);font-size:14px;margin:0 0 8px;letter-spacing:.02em}
+table.fn td:first-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:nowrap;color:var(--sky)}
+table.fn td.loc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--muted);white-space:nowrap}
+@media(max-width:600px){table.fn td:first-child{white-space:normal;overflow-wrap:anywhere}}
+pre.code{white-space:pre;tab-size:4}
+pre.code .k{color:#ff9ec0}
+pre.code .s{color:#a8f0c6}
+pre.code .c{color:#7f9bb6;font-style:italic}
+pre.code .d{color:#8fd3ff}
+.codehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);margin:0 0 6px}
+.codehead b{color:var(--ink);font-weight:600;flex:none}
+.codehead a,td code a,td.loc a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.codehead a:hover,td code a:hover,td.loc a:hover{text-decoration-color:var(--sky)}
+.gotcha{border-left:3px solid var(--pink);background:rgba(255,92,138,.08);border-radius:0 12px 12px 0;padding:14px 18px;margin:0 0 18px}
+.gotcha b{display:block;color:var(--pink);font-weight:600;font-size:15px;margin-bottom:4px}
+.gotcha p{margin:0;max-width:none}
+.try{margin:0 0 16px}
+.try span{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.try pre{margin:0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0 0 14px}
+.steps li{counter-increment:s;padding:12px 0 12px 46px;position:relative;border-bottom:1px solid var(--rule)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:11px;width:32px;height:32px;border-radius:50%;background:var(--sky);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.steps li code{font-size:14px}
+.steps li .t{float:right;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;margin-left:10px}
+.steps li p{margin:4px 0 0;font-size:15.5px;color:var(--muted)}
+.forms{display:grid;gap:10px}
+.forms .lbl{font-size:14px;color:var(--muted);margin:6px 0 2px}
+.forms pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.funnel .fstep{width:100%}
+.read{counter-reset:r;list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px}
+.read li{counter-increment:r;background:var(--panel2);border:1px solid var(--rule);border-radius:12px;padding:14px 16px 14px 54px;position:relative;font-size:15.5px}
+.read li::before{content:counter(r);position:absolute;left:14px;top:13px;width:28px;height:28px;border-radius:50%;border:2px solid var(--sky);color:var(--sky);display:grid;place-items:center;font-weight:700;font-size:14px}
+.read li b{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:var(--sky);font-weight:600;margin-bottom:2px}
+.xlink{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:10px 16px;border:1px solid var(--rule);border-radius:999px;text-decoration:none;min-height:44px}
+.xlink:hover{border-color:var(--sky)}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:28px">
+  <div class="wrap">
+    <h1>Provenance, from the floor plan down to the code</h1>
+    <p class="lede">A walkthrough of how the system is put together. Start with the whole building: two halves, one shared store, and a few things that wrap around everything. Then open each room and read its key functions. Click any box to jump to its section.</p>
+    <figure class="mapfig">
+      <svg id="map" role="img" aria-label="Architecture map. Offline, run once: the benchmark data, subset.py chooses a practice library, corpus.py tidies records, chunking.py cuts chunks, embeddings.py makes vectors, index.py loads them into Qdrant. Online, every request: a caller posts to api.py, pipeline.py runs retrieval.py, which searches Qdrant and calls OpenAI and Cohere, then generate.py, which calls Claude and checks citations. Around everything: config, CLI, tracing, evals, deploy and tests."></svg>
+      <figcaption>The floor plan. The offline half (left, or top on a phone) runs once, to build the search index. The online half runs on every question. They meet only in Qdrant. Dashed lines are paid API calls to outside services.</figcaption>
+    </figure>
+    <p style="margin-top:18px">New to RAG itself? The companion <a href="../tutorial/">Provenance Field Guide</a> explains the ideas and why each decision was made. This page is about <strong>where those decisions live in the code</strong>, and every file name links to its source <a href="https://github.com/vijaybhorems/provenance">on GitHub</a>.</p>
+  </div>
+</header>
+
+<nav class="toc scroll" aria-label="Sections">
+  <a href="#big">Big picture</a><a href="#request">A question's trip</a><a href="#offline">Building the index</a><a href="#c-config">config + cli</a><a href="#c-corpus">corpus</a><a href="#c-chunk">chunking</a><a href="#c-embed">embeddings</a><a href="#c-index">index</a><a href="#c-subset">subset</a><a href="#c-retrieval">retrieval</a><a href="#c-generate">generate</a><a href="#c-api">api + pipeline</a><a href="#c-evals">evals</a><a href="#c-deploy">deploy</a><a href="#map-repo">Repo map</a>
+</nav>
+
+<!-- ============ BIG PICTURE ============ -->
+<section class="band" id="big"><div class="wrap two">
+  <div>
+    <h2>Three ideas hold the whole design together</h2>
+    <div class="analogy"><b>Think of it like</b><p>A library has a back room and a front desk. In the back room, staff catalogue new books once: they label them, cut long ones into index cards and file the cards. At the front desk, a librarian answers each visitor's question by pulling cards from that catalogue. The two never talk directly. They share the card catalogue, and that's all.</p></div>
+    <p><strong>1. Two halves that run at different times.</strong> <em>Offline</em> code (corpus, chunking, embeddings, index) turns 512,000 raw records into a search index. It runs rarely and can take an hour. <em>Online</em> code (api, pipeline, retrieval, generate) answers one question in about 5 seconds. Keeping them apart means the server never loads the raw dataset or the chunker, and the Docker image stays small.</p>
+    <p><strong>2. One store in the middle.</strong> Qdrant holds every chunk's text, its meaning vector and its keyword vector. The only thing the two halves must agree on is the shape of a Qdrant <em>point</em>: its vector names and payload fields. That contract lives in <code>index.py</code> (written) and <code>retrieval.py</code> (read).</p>
+    <p><strong>3. Everything is a setting, and everything is measured.</strong> Every knob in the diagram (chunk size, rerank depth, cap per document, prompt variants) lives in one <code>Settings</code> object. Every eval run saves that object next to its scores. So any number in the write-ups can be traced back to the exact configuration that produced it.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:0">The code base at a glance</h3>
+    <div class="scroll"><table>
+      <tr><th>Layer</th><th>Files</th><th class="n">Lines</th></tr>
+      <tr><td>Offline: build the index</td><td><code>corpus</code> <code>chunking</code> <code>embeddings</code> <code>index</code> <code>subset</code></td><td class="n">610</td></tr>
+      <tr><td>Online: answer questions</td><td><code>retrieval</code> <code>generate</code> <code>pipeline</code> <code>api</code></td><td class="n">716</td></tr>
+      <tr><td>Around everything</td><td><code>config</code> <code>cli</code> <code>tracing</code></td><td class="n">308</td></tr>
+      <tr><td>Measuring</td><td><code>evals/runner</code> <code>metrics</code> <code>factuality</code> <code>ann</code></td><td class="n">376</td></tr>
+      <tr><td>Shipping</td><td><code>Dockerfile</code> <code>docker-compose</code> <code>deploy/*</code></td><td class="n">287</td></tr>
+      <tr><td>Tests</td><td><code>tests/test_core.py</code> (24 tests)</td><td class="n">205</td></tr>
+      <tr class="pick"><td>Total</td><td></td><td class="n">≈2,560</td></tr>
+    </table></div>
+    <p style="font-size:15px;color:var(--muted)">Small on purpose. There is no framework layer (no LangChain, no LangGraph). Each step is a plain Python class or function, so a slow request can be profiled line by line and every behaviour is visible in one file.</p>
+    <h3>External services</h3>
+    <div class="scroll"><table>
+      <tr><th>Service</th><th>Called from</th><th>When</th></tr>
+      <tr><td>OpenAI <code>text-embedding-3-large</code></td><td><code>embeddings.py</code></td><td>Offline per chunk (cached), online per question</td></tr>
+      <tr><td>Qdrant</td><td><code>index.py</code>, <code>retrieval.py</code></td><td>Both</td></tr>
+      <tr><td>Cohere <code>rerank-v4.0-pro</code></td><td><code>retrieval.py</code></td><td>Online, once per question</td></tr>
+      <tr><td>Anthropic Claude Opus 5.5</td><td><code>generate.py</code>, <code>evals/factuality.py</code></td><td>Online per question; evals for judging</td></tr>
+    </table></div>
+  </div>
+</div></section>
+
+<!-- ============ REQUEST ============ -->
+<section class="band alt" id="request"><div class="wrap two">
+  <div>
+    <p class="kicker">online path · every request</p>
+    <h2>Follow one question through the code</h2>
+    <div class="analogy"><b>Think of it like</b><p>A relay race. Each runner is one function. The baton is a small data object that gets richer at every handoff: a question string becomes a list of <code>Hit</code>s, which becomes an <code>Answer</code>, which becomes JSON.</p></div>
+    <ol class="steps">
+      <li><span class="t">158 ms</span><code>api.py · ask()</code><p>FastAPI checks the body against <code>AskRequest</code> (3–2,000 characters) and hands the work to a thread, so the server can keep accepting other requests.</p></li>
+      <li><code>pipeline.py · QAPipeline.ask()</code><p>Opens a tracing span called <code>qa</code>, then runs the two halves in order and adds up their timings.</p></li>
+      <li><span class="t">215 ms</span><code>retrieval.py · retrieve()</code> encode<p>Turns the question into a BM25 keyword vector (locally, fastembed) and a 1,024-number meaning vector (OpenAI).</p></li>
+      <li><span class="t">59 ms</span>search<p>One Qdrant query: top 100 by keywords and top 100 by meaning, merged with RRF into 200 candidates.</p></li>
+      <li><span class="t">28 ms</span><code>_title_hop()</code><p>Three more keyword searches, on the titles of the top 3 documents, to pick up the other side of a conflicting fact.</p></li>
+      <li><span class="t">814 ms</span><code>_rerank_with_backoff()</code><p>Cohere reads the question beside every candidate and re-orders them.</p></li>
+      <li><code>_diversify()</code><p>Keeps the best 10 chunks, no more than 3 from any one document. These are the <code>Hit</code>s.</p></li>
+      <li><span class="t">4.1 s</span><code>generate.py · answer()</code><p>Sends the 10 chunks as citable documents to Claude, checks every citation, drops uncited sentences and numbers the sources.</p></li>
+      <li><code>api.py</code> → JSON<p>Returns <code>answer</code>, <code>citations[n, doc_id, source, title, quote]</code>, the retrieved document IDs and per-stage timings.</p></li>
+    </ol>
+  </div>
+  <div>
+    <h3 style="margin-top:0">Where the 5.5 seconds go</h3>
+    <div class="rows" id="timeRows"></div>
+    <div class="stack" id="timeStack" aria-hidden="true"></div>
+    <figcaption>Median (P50) time per stage, measured on the production Cloud Run service over 92 questions. Generation is about three quarters of the wait. Search itself is the cheapest step.</figcaption>
+    <h3>The data objects passed along</h3>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/retrieval.py">retrieval.py</a></b><span>lines 27–43</span></div>
+    <pre class="code" data-code="hit"></pre>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/generate.py">generate.py</a></b><span>lines 94–103, defaults trimmed</span></div>
+    <pre class="code" data-code="answer"></pre>
+    <p style="font-size:15px;color:var(--muted)">These two small dataclasses are the whole interface between the halves of the online path. <code>retrieve()</code> knows nothing about Claude, and <code>answer()</code> knows nothing about Qdrant. Either can be swapped, or tested with fake input, on its own.</p>
+  </div>
+</div></section>
+
+<!-- ============ OFFLINE ============ -->
+<section class="band" id="offline"><div class="wrap two">
+  <div>
+    <p class="kicker">offline path · run once per index</p>
+    <h2>Follow one record from raw JSON to a Qdrant point</h2>
+    <div class="analogy"><b>Think of it like</b><p>A factory line for index cards. Raw records go in one end. They are cleaned, cut to size, stamped with two kinds of address (meaning and keywords), and filed. Each station is a generator: it passes cards along one at a time, so the 512,000-record corpus never has to fit in memory at once.</p></div>
+    <ol class="steps">
+      <li><code>cli.py ingest</code><p>Reads the list of document IDs (the practice library from <code>subset.py</code>, or every document) and calls <code>index.ingest()</code>.</p></li>
+      <li><code>corpus.py · Corpus.iter()</code><p>Opens each JSON file through <code>uuid_index.json</code> and turns it into a <code>Document</code> with <code>normalise()</code>.</p></li>
+      <li><code>chunking.py · chunk_document()</code><p>Cuts the body into chunks of up to 512 tokens and puts the header on each one.</p></li>
+      <li><code>index.py · _batches()</code><p>Groups chunks 256 at a time.</p></li>
+      <li><code>fastembed</code> + <code>embeddings.py</code><p>BM25 keyword vectors are computed locally. Meaning vectors come from OpenAI, unless the SQLite cache already has them.</p></li>
+      <li><code>client.upsert(...)</code><p>Writes each chunk to Qdrant as a point: an ID, two vectors and a payload.</p></li>
+    </ol>
+    <div class="metrics">
+      <div class="metric"><b>47,599 documents</b><p>in the practice library</p></div>
+      <div class="metric"><b>195,363 chunks</b><p>≈4.1 chunks per document</p></div>
+      <div class="metric"><b>≈80 min, ≈$12</b><p>to embed from scratch; <em>$0</em> when cached</p></div>
+    </div>
+  </div>
+  <div>
+    <h3 style="margin-top:0">One record, three shapes</h3>
+    <div class="forms">
+      <div class="lbl">1 · Raw record on disk (simplified)</div>
+<pre>{"title": "High P95 tail latency after enabling new quantization profile",
+ "key": "SUP-76618", "customer_company": "LexiHealth", "status": "In Progress",
+ "created_at": "2026-03-13", "description": "After rolling out …",
+ "title_field_name": "title", "content_field_names": ["description", "comments"]}</pre>
+      <div class="lbl">2 · <code>Document</code> after <code>normalise()</code></div>
+<pre>header:  [jira] High P95 tail latency after enabling new quantization profile
+         key: SUP-76618 | customer_company: LexiHealth | status: In Progress | created_at: 2026-03-13
+sections: [description: "After rolling out …", comments: "…"]
+created_at: 2026-03-13</pre>
+      <div class="lbl">3 · Qdrant point after <code>chunk_document()</code> and <code>ingest()</code></div>
+<pre>id:      uuid5("&lt;doc_id&gt;:0")
+vectors: dense  = [1,024 numbers]       (int8 copy in RAM, original on disk)
+         sparse = {term_id: weight, …}  (BM25)
+payload: chunk_id, doc_id, source, title, created_at, header, body,
+         text (= header + "---" + body), display_text, index, n_chunks, path</pre>
+    </div>
+    <figcaption>The header line is where customer names, ticket keys and dates live. Keeping it on every chunk lets keyword search match them, and lets the model see each source's date.</figcaption>
+  </div>
+</div></section>
+
+<!-- ============ CONFIG + CLI ============ -->
+<section class="band alt" id="c-config"><div class="wrap">
+  <div class="where" data-here="config"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">config.py · 103 lines &nbsp;·&nbsp; cli.py · 145 lines</p>
+    <h2>The control panel: one Settings object, many commands</h2>
+    <div class="analogy"><b>Think of it like</b><p>A mixing desk in a recording studio. Every slider is on one board, with its current position written beside it. When you record a take, you photograph the board, so you can always recreate that exact sound.</p></div>
+    <p><code>Settings</code> is a pydantic-settings class with about 45 fields, grouped by stage. Each field reads, in order: a <code>--set</code> override, an environment variable with the prefix <code>PROVENANCE_</code>, the <code>.env</code> file, then the default in code. API keys are not fields: <code>load_dotenv()</code> puts them in the environment, where the OpenAI, Cohere and Anthropic SDKs look for them.</p>
+    <p>The CLI (Typer) is a thin layer on top. Each command builds <code>Settings</code>, then calls one function in the library. Any setting can be changed for one run without editing code:</p>
+    <div class="try"><span>Try a different rerank depth for one eval run</span><pre>uv run provenance eval-retrieval --set rerank_candidates=100 --set title_hop=0</pre></div>
+    <div class="scroll"><table class="fn">
+      <tr><th>Command</th><th>What it calls</th></tr>
+      <tr><td>build-subset</td><td><code>subset.build_dev_subset()</code>: writes the practice library list</td></tr>
+      <tr><td>ingest</td><td><code>index.ingest()</code>: chunks, embeds and loads into Qdrant</td></tr>
+      <tr><td>ask "…"</td><td><code>QAPipeline.ask()</code> once, prints answer, citations and timings</td></tr>
+      <tr><td>eval-retrieval</td><td><code>runner.run_retrieval_eval()</code>: recall, precision, MRR, latency</td></tr>
+      <tr><td>eval-e2e</td><td><code>runner.run_e2e_eval()</code>: full pipeline plus the judge (billed)</td></tr>
+      <tr><td>eval-ann</td><td><code>ann.run_ann_eval()</code>: approximate vs exact vector search</td></tr>
+      <tr><td>serve</td><td>uvicorn on <code>api:app</code></td></tr>
+    </table></div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/config.py">config.py</a></b><span>retrieval and generation knobs</span></div>
+    <pre class="code" data-code="config"></pre>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/cli.py">cli.py</a></b><span>lines 20–29</span></div>
+    <pre class="code" data-code="cli"></pre>
+    <div class="dt"><div><span>Decision</span>Every tunable value is a field, and every eval report saves the whole object.</div><div class="cost"><span>Trade-off</span>A long, flat class. Rejected experiments stay in it, switched off, so their results can be reproduced.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ CORPUS ============ -->
+<section class="band" id="c-corpus"><div class="wrap">
+  <div class="where" data-here="corpus"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">corpus.py · 148 lines</p>
+    <h2>The intake desk: turn nine record formats into one shape</h2>
+    <div class="analogy"><b>Think of it like</b><p>Books arrive at a library from many publishers, each with its own cover layout. The intake desk writes every book's title, author and date on one standard label, so the rest of the library never has to care where it came from.</p></div>
+    <p>The benchmark has nine sources (Slack, Gmail, Jira, Confluence, GitHub and others), each with different JSON fields. Rather than nine parsers, <code>normalise()</code> uses hints that every record carries about itself: <code>title_field_name</code> says which field is the title, and <code>content_field_names</code> says which fields are the body.</p>
+    <p>Every other field is sorted by length. Short values (200 characters or fewer) join the header line as <code>key: value</code>. Long ones become extra body sections, so nothing is thrown away. The date comes from the first of five known date fields that is present.</p>
+    <div class="scroll"><table class="fn">
+      <tr><th>Function</th><th>Job</th><th>Line</th></tr>
+      <tr><td>normalise(record, doc_id, path)</td><td>Raw dict → <code>Document</code></td><td class="loc">:78</td></tr>
+      <tr><td>Document.body / .text</td><td>Sections joined, with and without header</td><td class="loc">:43</td></tr>
+      <tr><td>Corpus.get / .iter</td><td>Read records lazily, by ID</td><td class="loc">:108</td></tr>
+      <tr><td>load_questions(dir)</td><td>The 500 benchmark questions as <code>Question</code>s</td><td class="loc">:142</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/corpus.py">corpus.py</a></b><span>normalise(), lines 78–104</span></div>
+    <pre class="code" data-code="normalise"></pre>
+    <div class="dt"><div><span>Decision</span>One generic normaliser, driven by each record's own field hints.</div><div class="cost"><span>Trade-off</span>Odd records get odd results. Some Slack "titles" are a whole first message, up to 2,086 tokens, which the chunker later has to cap.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ CHUNKING ============ -->
+<section class="band alt" id="c-chunk"><div class="wrap">
+  <div class="where" data-here="chunking"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">chunking.py · 155 lines</p>
+    <h2>The card cutter: chunks that never split a sentence</h2>
+    <div class="analogy"><b>Think of it like</b><p>Copying a long article onto index cards. You'd break at paragraph ends where you can, at sentence ends if a paragraph is too long, and only cut mid-sentence as a last resort. You'd also repeat the last line or two of each card at the top of the next, so a thought that spans two cards is readable on either.</p></div>
+    <p>Chunking is three small functions:</p>
+    <ul class="layers">
+      <li><strong><code>_split(text, budget)</code></strong>: tries separators in order (blank line, newline, <code>". "</code>, space) and recurses until every piece, or <em>atom</em>, fits the budget. A cut by raw tokens happens only if no separator is left.</li>
+      <li><strong><code>_pack(atoms, budget, overlap)</code></strong>: fills a chunk with atoms until the next one won't fit, then starts the next chunk with whole trailing atoms (up to 64 tokens) as overlap. It never carries a section heading over, so headings start chunks.</li>
+      <li><strong><code>chunk_document(doc)</code></strong>: caps the header at 120 tokens, subtracts it from the 512-token budget, and applies the small-document rule: if the whole body fits, it stays one chunk.</li>
+    </ul>
+    <p>Each <code>Chunk</code> has two texts. <code>embed_text</code> is what gets indexed. <code>display_text</code> is what the reranker and Claude read, and always has the full header with dates. They are identical by default. They differ only in the measured-and-rejected "title-only header" experiment.</p>
+  </div>
+  <div>
+    <figure>
+      <div class="scroll"><svg class="static" viewBox="0 0 560 210" role="img" aria-label="A body split into atoms, packed into two chunks. The second chunk starts with the last atom of the first chunk as overlap. Each chunk gets the header in front.">
+        <text x="20" y="22" fill="#c3d6e8" font-size="13">body split into atoms (paragraph → line → sentence → word)</text>
+        <rect x="20" y="34" width="96" height="34" rx="6" fill="none" stroke="#ff5c8a"/><text x="68" y="56" fill="#ff5c8a" font-size="12" text-anchor="middle">## description</text>
+        <rect x="120" y="34" width="110" height="34" rx="6" fill="#143c66" stroke="rgba(143,211,255,.4)"/><text x="175" y="56" fill="#fff" font-size="12" text-anchor="middle">paragraph</text>
+        <rect x="234" y="34" width="70" height="34" rx="6" fill="#143c66" stroke="rgba(143,211,255,.4)"/><text x="269" y="56" fill="#fff" font-size="12" text-anchor="middle">line</text>
+        <rect x="308" y="34" width="92" height="34" rx="6" fill="#143c66" stroke="#8fd3ff" stroke-width="2"/><text x="354" y="56" fill="#8fd3ff" font-size="12" text-anchor="middle">sentence</text>
+        <rect x="404" y="34" width="136" height="34" rx="6" fill="#143c66" stroke="rgba(143,211,255,.4)"/><text x="472" y="56" fill="#fff" font-size="12" text-anchor="middle">paragraph</text>
+        <path d="M20 84 v8 h380 v-8" fill="none" stroke="#fff" stroke-width="1.5"/>
+        <text x="210" y="110" fill="#fff" font-size="13" text-anchor="middle">chunk 0 (≤ 512 − header tokens)</text>
+        <path d="M308 124 v8 h232 v-8" fill="none" stroke="#fff" stroke-width="1.5"/>
+        <text x="424" y="150" fill="#fff" font-size="13" text-anchor="middle">chunk 1</text>
+        <rect x="308" y="34" width="92" height="34" rx="6" fill="rgba(143,211,255,.12)"/>
+        <text x="20" y="182" fill="#8fd3ff" font-size="13">overlap = whole atoms from the end of chunk 0, up to 64 tokens</text>
+        <text x="20" y="202" fill="#c3d6e8" font-size="13">each chunk is stored as: header (≤120 tokens) + "---" + its atoms</text>
+      </svg></div>
+      <figcaption>The highlighted sentence ends chunk 0 and also starts chunk 1. A heading is never carried over as overlap.</figcaption>
+    </figure>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/chunking.py">chunking.py</a></b><span>_pack(), lines 87–109</span></div>
+    <pre class="code" data-code="pack"></pre>
+    <div class="dt"><div><span>Decision</span>512-token chunks, 64-token overlap, header on every chunk.</div><div class="cost"><span>Trade-off</span>About 80 header tokens are repeated on every chunk, which costs embedding and index space.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ EMBEDDINGS ============ -->
+<section class="band" id="c-embed"><div class="wrap">
+  <div class="where" data-here="embeddings"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">embeddings.py · 84 lines</p>
+    <h2>The meaning stamp, with a memory so you never pay twice</h2>
+    <div class="analogy"><b>Think of it like</b><p>A translator who keeps a notebook. Before translating a sentence, they check whether it's already in the notebook. Only new sentences cost them time, and the notebook is indexed by the exact sentence <em>and</em> the dictionary used, so a different dictionary never returns a stale answer.</p></div>
+    <p><code>DenseEmbedder.embed(texts)</code> does four things: works out a cache key for each text, looks them all up in SQLite in one query (900 at a time, SQLite's limit on parameters), sends only the missing, de-duplicated texts to OpenAI in batches of 256 over 4 threads, and saves the new vectors before returning.</p>
+    <p>The key is <code>sha256(model | dims | text)</code>. Because it's built from the content, any experiment that changes only some chunks (a different header, say) re-embeds only those. Unchanged chunks cost nothing.</p>
+    <div class="gotcha"><b>Gotcha: caches can lie about latency</b><p>Query embeddings skip the cache by default (<code>query_embedding_cache=False</code>). Eval questions repeat between runs, so a cache hit would hide the ~200 ms OpenAI round trip and make latency look better than real users will see.</p></div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/embeddings.py">embeddings.py</a></b><span>DenseEmbedder.embed(), lines 68–84</span></div>
+    <pre class="code" data-code="embed"></pre>
+    <div class="dt"><div><span>Decision</span>Content-addressed SQLite cache in front of every OpenAI embedding call.</div><div class="cost"><span>Trade-off</span>A local file that grows with every variant tried, and that has to be kept next to the index to rebuild it for free.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ INDEX ============ -->
+<section class="band alt" id="c-index"><div class="wrap">
+  <div class="where" data-here="index"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">index.py · 134 lines</p>
+    <h2>The filing cabinet: one Qdrant collection, two kinds of address</h2>
+    <div class="analogy"><b>Think of it like</b><p>A filing cabinet where every card is filed twice: once by topic (where similar meanings sit together) and once in an alphabetical index of rare words. Both indexes point to the same physical card, so a single search can use both and get one card back.</p></div>
+    <p><code>create_collection()</code> defines the contract that <code>retrieval.py</code> relies on:</p>
+    <ul class="layers">
+      <li><strong>A <code>dense</code> vector</strong>: 1,024 numbers, cosine distance, an HNSW graph (<code>m=16</code>, <code>ef_construct=128</code>). An int8 copy is kept in RAM for speed, with the float32 originals on disk for exact rescoring.</li>
+      <li><strong>A <code>sparse</code> vector</strong> with the IDF modifier. Qdrant multiplies term weights by how rare each term is across the collection, which turns fastembed's term counts into BM25.</li>
+      <li><strong>Payload indexes</strong> on <code>source</code> and <code>doc_id</code>, so "only Jira and Confluence" filters are fast.</li>
+    </ul>
+    <p>Point IDs are <code>uuid5(chunk_id)</code>: the same chunk always gets the same ID. Re-running ingest overwrites points instead of duplicating them, and the cloud migration could copy points across one-to-one.</p>
+    <div class="scroll"><table class="fn">
+      <tr><th>Function</th><th>Job</th><th>Line</th></tr>
+      <tr><td>create_collection()</td><td>Vector, HNSW, quantization and payload settings</td><td class="loc">:44</td></tr>
+      <tr><td>iter_chunks()</td><td>Corpus → chunks, lazily</td><td class="loc">:75</td></tr>
+      <tr><td>ingest(s, doc_ids, …)</td><td>Batch, encode both vectors, upsert</td><td class="loc">:93</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/index.py">index.py</a></b><span>create_collection(), lines 44–72</span></div>
+    <pre class="code" data-code="collection"></pre>
+    <div class="dt"><div><span>Decision</span>Keyword and meaning vectors in one collection, fused inside Qdrant.</div><div class="cost"><span>Trade-off</span>Tied to Qdrant's own BM25. A dedicated search engine would offer more keyword features, but would be a second system to run and keep in sync.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ SUBSET ============ -->
+<section class="band" id="c-subset"><div class="wrap">
+  <div class="where" data-here="subset"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">subset.py · 89 lines</p>
+    <h2>The practice library: small, but full of trick answers</h2>
+    <div class="analogy"><b>Think of it like</b><p>Rehearsing a play in a small hall before the big theatre. It's cheaper and faster, but it's only useful if the hall has the same awkward corners as the real stage. So the hall is filled with exactly the documents most likely to confuse the search.</p></div>
+    <p>Indexing all 512,000 documents costs about $109 to embed and hours of waiting, too much for every experiment. <code>build_dev_subset()</code> builds a 47,599-document library from three sets:</p>
+    <div class="scroll"><table>
+      <tr><th>Set</th><th>How it's chosen</th><th class="n">Docs</th></tr>
+      <tr><td>Gold</td><td>Every document a benchmark question cites as its source</td><td class="n">722</td></tr>
+      <tr><td>Hard negatives</td><td>Top 50 keyword matches per question, searched over the <em>full</em> corpus</td><td class="n">21,877</td></tr>
+      <tr><td>Random</td><td>Background documents, fixed seed</td><td class="n">25,000</td></tr>
+    </table></div>
+    <p>The hard negatives come from <code>bm25s</code>, a fast in-memory BM25 library, run over each document's header plus its first 2,000 characters. That keyword search alone finds 74% of the gold documents in its top 50, which is a first baseline.</p>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/subset.py">subset.py</a></b><span>build_dev_subset(), lines 48–63</span></div>
+    <pre class="code" data-code="subset"></pre>
+    <div class="dt"><div><span>Decision</span>Iterate on a 47,599-document library seeded with look-alikes.</div><div class="cost"><span>Trade-off</span>Scores are optimistic. The full corpus has many more near-duplicates to rank above the right answer.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ RETRIEVAL ============ -->
+<section class="band alt" id="c-retrieval"><div class="wrap">
+  <div class="where" data-here="retrieval"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">retrieval.py · 246 lines</p>
+    <h2>The search desk: from 195,363 chunks down to 10</h2>
+    <div class="analogy"><b>Think of it like</b><p>Two assistants search the catalogue at once: one looks up exact words in the index, the other walks the shelves by topic. They pool their best finds, check the shelf next to the most promising books, then a senior librarian reads each candidate against your question and picks the best ten, no more than three from any one book.</p></div>
+    <div class="funnel" aria-label="Retrieval funnel">
+      <div class="fstep" style="max-width:100%"><b>Encode</b><span>BM25 terms (local) + 1,024-d vector (OpenAI) · 215 ms</span></div>
+      <div class="fstep" style="max-width:94%"><b>Hybrid search → 200</b><span>top 100 keyword + top 100 meaning, fused by RRF · 59 ms</span></div>
+      <div class="fstep" style="max-width:86%"><b>Title hop → up to 260</b><span>+20 keyword hits for each of the top 3 titles · 28 ms</span></div>
+      <div class="fstep" style="max-width:74%"><b>Rerank</b><span>Cohere scores every candidate against the question · 814 ms</span></div>
+      <div class="fstep" style="max-width:56%"><b>Diversify → 10</b><span>best 10, at most 3 per document</span></div>
+    </div>
+    <div class="scroll"><table class="fn">
+      <tr><th>Method</th><th>Job</th><th>Line</th></tr>
+      <tr><td>retrieve(query, mode, …)</td><td>The whole funnel; returns <code>RetrievalResult</code></td><td class="loc">:119</td></tr>
+      <tr><td>warmup()</td><td>Loads BM25 and opens connections before traffic</td><td class="loc">:67</td></tr>
+      <tr><td>_sparse_query(q)</td><td>Question → BM25 sparse vector</td><td class="loc">:98</td></tr>
+      <tr><td>_dense_params()</td><td>HNSW <code>ef</code>, int8 rescoring with 2× oversampling</td><td class="loc">:102</td></tr>
+      <tr><td>_filter(sources)</td><td>Optional "only these sources" filter</td><td class="loc">:113</td></tr>
+      <tr><td>_title_hop(…)</td><td>Batched keyword searches on top titles</td><td class="loc">:196</td></tr>
+      <tr><td>_rerank_with_backoff(…)</td><td>Cohere call, retries on HTTP 429</td><td class="loc">:223</td></tr>
+      <tr><td>_diversify(ranked, k, cap)</td><td>Top k with a per-document cap</td><td class="loc">:235</td></tr>
+    </table></div>
+    <p>All three modes (<code>keyword</code>, <code>semantic</code>, <code>hybrid</code>) go through Qdrant's one Query API, with the same filter and payload. So when evals compare modes, the only thing that differs is the search signal. <code>RetrievalResult</code> also returns the pre-rerank <code>candidates</code>, so an eval can tell "never found" apart from "found but ranked out".</p>
+    <div class="gotcha"><b>Gotcha: one line set two depths</b><p><code>first_k = max(s.rerank_candidates, final_k)</code> fetches extra candidates so the per-document cap can still fill 10. During one experiment, a probe passed <code>final_k=200</code> to see deeper results, which silently raised the first-stage depth too, and the numbers looked better than reality. Re-measured at the real <code>final_k=10</code>.</p></div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/retrieval.py">retrieval.py</a></b><span>retrieve(), hybrid branch, lines 155–182</span></div>
+    <pre class="code" data-code="retrieve"></pre>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/retrieval.py">retrieval.py</a></b><span>_title_hop(), lines 196–221</span></div>
+    <pre class="code" data-code="hop"></pre>
+    <div class="dt"><div><span>Decision</span>Rerank 200 candidates (was 50), plus a title hop over the top 3 documents.</div><div class="cost"><span>Trade-off</span>About +0.4 s per question in production, and at least double the rerank bill: Cohere bills per 100 documents.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ GENERATE ============ -->
+<section class="band" id="c-generate"><div class="wrap">
+  <div class="where" data-here="generate"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">generate.py · 330 lines</p>
+    <h2>The writer and the fact-checker</h2>
+    <div class="analogy"><b>Think of it like</b><p>A journalist writes a story with a footnote on every claim, then an editor checks every footnote against the source. A footnote whose quote isn't in the source is struck out. A sentence with no footnote at all is cut. If nothing footnoted survives, the story doesn't run: the reader is told "not found".</p></div>
+    <ol class="steps">
+      <li><code>_documents(hits)</code><p>Each of the 10 chunks becomes a <code>document</code> block with <code>citations: enabled</code> and a title like "<em>title</em> (jira, doc_id)". The last block gets <code>cache_control</code>.</p></li>
+      <li><code>_call(messages)</code><p>Claude Opus 5.5 at <code>effort: low</code>, with the server-side fallback beta: if a safety classifier declines, the request is re-run on another model instead of failing.</p></li>
+      <li><code>answer()</code>: early exits<p>A <code>refusal</code> stop reason, or a reply of exactly <code>NOT_FOUND</code>, becomes the standard "I couldn't find an answer" text.</p></li>
+      <li><code>_segments(content, hits)</code><p>Checks every citation: is the document index in range, and is the quoted text really in that chunk (at the exact character range, or after collapsing whitespace)? Failures are counted as <code>invalid_citations</code>.</p></li>
+      <li><code>_uncited_spans(segs)</code><p>Splits the answer into sentences. A sentence is flagged if it is a claim (6 or more words, not a lead-in ending with ":"), no part of it is cited, and fewer than 60% of its content words appear in the cited quotes.</p></li>
+      <li><code>_assemble(segs, hits, uncited)</code><p>Rebuilds the answer without the flagged sentences, numbers sources [1], [2]… by document, and returns an abstention if no citations remain.</p></li>
+    </ol>
+    <div class="mock" aria-label="Example of an assembled answer">
+      <div class="q">Illustration: what <code>_assemble</code> does</div>
+      The new quantization profile raised P95 latency for LexiHealth. <sup>[1]</sup> The ticket was escalated to P1 on 13 March. <sup>[1]</sup> <span class="drop">This is a common problem with aggressive quantization settings.</span><span class="note">no citation: dropped</span>
+      <ol><li>[jira] High P95 tail latency after enabling new quantization profile</li></ol>
+    </div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/generate.py">generate.py</a></b><span>answer(), simplified from lines 244–290</span></div>
+    <pre class="code" data-code="answerloop"></pre>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/generate.py">generate.py</a></b><span>_uncited_spans(), core loop, lines 172–185</span></div>
+    <pre class="code" data-code="uncited"></pre>
+    <div class="dt"><div><span>Decision</span>Native API citations, checked in code; uncited sentences are dropped, with no rewrite turn (<code>citation_retries=0</code>).</div><div class="cost"><span>Trade-off</span>A true sentence that lacks a citation is deleted too. That is how the "which version is newer" sentences went missing in the recency investigation.</div></div>
+    <p style="font-size:15px;color:var(--muted)">The prompt variants tried during that investigation (<code>recency_cite_both</code>, <code>recency_prefer_newest</code>, <code>citation_title_date</code>) are swapped in by <code>system_prompt(s)</code>, which replaces one line of <code>SYSTEM</code> at a time. All three were measured and left off.</p>
+  </div>
+</div></section>
+
+<!-- ============ API + PIPELINE + TRACING ============ -->
+<section class="band alt" id="c-api"><div class="wrap">
+  <div class="where" data-here="api"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">api.py · 80 &nbsp;·&nbsp; pipeline.py · 60 &nbsp;·&nbsp; tracing.py · 60</p>
+    <h2>The front door, the conductor and the flight recorder</h2>
+    <div class="analogy"><b>Think of it like</b><p>A restaurant. The host at the door (<code>api.py</code>) checks bookings and seats people, without cooking. The head chef (<code>pipeline.py</code>) calls out the courses in order. A flight recorder (<code>tracing.py</code>) quietly notes how long every course took, so a slow night can be explained the next morning.</p></div>
+    <h3>api.py</h3>
+    <p>At startup, <code>lifespan()</code> sets up tracing, builds one <code>QAPipeline</code> and runs <code>warmup()</code>. Measured: without warmup, the first query on each worker paid ~470 ms just to load the BM25 model. <code>/ask</code> is an <code>async</code> endpoint, but the SDK calls inside are blocking, so it runs <code>p.ask</code> with <code>run_in_threadpool</code>. That leaves the event loop free to accept other requests while one waits on Claude. <code>/health</code> checks that Qdrant answers.</p>
+    <h3>pipeline.py</h3>
+    <p>A plain class, not a LangGraph graph: the flow is a straight line, and plain code is easier to profile at P99. It wraps each half in a span and merges the timings.</p>
+    <h3>tracing.py</h3>
+    <p>Optional OpenTelemetry. With Arize credentials it sends traces to Arize AX; with a Phoenix endpoint, to Phoenix; with neither, <code>span()</code> yields <code>None</code> and costs nothing. OpenInference instruments the Anthropic and OpenAI SDKs automatically, recording prompts, token counts and latency for each call.</p>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/pipeline.py">pipeline.py</a></b><span>QAPipeline.ask(), lines 38–60</span></div>
+    <pre class="code" data-code="pipeline"></pre>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/api.py">api.py</a></b><span>startup and /ask, lines 22–27 and 67–80</span></div>
+    <pre class="code" data-code="api"></pre>
+    <div class="dt"><div><span>Decision</span>Plain functions and an async front door that offloads blocking work to threads.</div><div class="cost"><span>Trade-off</span>No framework extras (graph view, built-in retries, streaming). Each would have to be written by hand.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ EVALS ============ -->
+<section class="band" id="c-evals"><div class="wrap">
+  <div class="where" data-here="evals"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">evals/ · runner 171 · metrics 71 · factuality 83 · ann 51</p>
+    <h2>The exam board: every change gets a score sheet</h2>
+    <div class="analogy"><b>Think of it like</b><p>A school exam board with three papers. A quick written test checks whether the right sources were found (retrieval). A full essay is marked against an answer key, fact by fact (end to end). And a calibration test checks the measuring tools themselves (ANN recall).</p></div>
+    <div class="scroll"><table class="fn">
+      <tr><th>Function</th><th>Job</th></tr>
+      <tr><td>sample_questions(qs, n)</td><td>A fixed (seed 0) sample, stratified by question type, so 100 questions still cover every type</td></tr>
+      <tr><td>run_retrieval_eval(…)</td><td>Recall, precision, rank-aware precision at 5/10/20, MRR, candidate recall, per-stage latency</td></tr>
+      <tr><td>run_e2e_eval(…)</td><td>Full pipeline per question, then the judge. Adds citation precision and recall, dropped sentences, token usage</td></tr>
+      <tr><td>FactualityJudge.judge(…)</td><td>Claude grades each gold fact as supported, missing or contradicted, via structured output</td></tr>
+      <tr><td>metrics.py</td><td><code>recall_at_k</code>, <code>context_precision</code>, <code>mrr</code>, nearest-rank <code>percentile</code></td></tr>
+      <tr><td>run_ann_eval(…)</td><td>Approximate search vs exact search, for several <code>ef</code> values, with and without int8</td></tr>
+    </table></div>
+    <p>Each run writes <code>runs/&lt;timestamp&gt;-&lt;kind&gt;-&lt;label&gt;.json</code> with the settings, the averages, latency percentiles and <strong>every row</strong>. Keeping per-question rows means two runs can be compared question by question (what flipped from right to wrong?) instead of only by average. End-to-end runs also write an <code>.answers.jsonl</code> in the benchmark's own format, for its official scorer.</p>
+    <div class="gotcha"><b>Gotcha: questions with no answer</b><p>For <code>info_not_found</code> questions the right behaviour is to say "not found", so the judge doesn't call the model at all: the answer is correct exactly when the system abstained.</p></div>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/evals/factuality.py">evals/factuality.py</a></b><span>judge(), lines 50–83, trimmed</span></div>
+    <pre class="code" data-code="judge"></pre>
+    <div class="dt"><div><span>Decision</span>A per-fact LLM judge with a fixed output schema, plus "fully correct" = every fact supported and nothing contradicted.</div><div class="cost"><span>Trade-off</span>The judge is billed (Opus) and noisy: identical runs differ by about 4 points of "fully correct" on 100 questions, so smaller changes can't be trusted.</div></div>
+    <div class="try"><span>Run an end-to-end eval on one question type (billed)</span><pre>uv run provenance eval-e2e --sample 20 --question-type conflicting_info --label my-test</pre></div>
+  </div>
+</div></section>
+
+<!-- ============ DEPLOY ============ -->
+<section class="band alt" id="c-deploy"><div class="wrap">
+  <div class="where" data-here="deploy"></div>
+</div><div class="wrap two">
+  <div>
+    <p class="kicker">Dockerfile · docker-compose.yml · deploy/</p>
+    <h2>Shipping: a small image, a private service, secrets kept out</h2>
+    <div class="analogy"><b>Think of it like</b><p>Opening a branch of the library in a new town. You don't move the back room: only the front desk and a copy of the card catalogue go. The keys to the building go in a safe, never under the doormat.</p></div>
+    <div class="scroll"><table class="fn">
+      <tr><th>File</th><th>Job</th></tr>
+      <tr><td>Dockerfile</td><td>uv + Python 3.12; installs dependencies before copying code (better layer caching); bakes the BM25 model into the image so cold starts don't download it</td></tr>
+      <tr><td>docker-compose.yml</td><td>Local Qdrant 1.15.4, plus optional Phoenix (tracing) and the API, behind profiles</td></tr>
+      <tr><td>deploy/deploy.sh</td><td>Enables APIs, creates two least-privilege service accounts, pipes keys from <code>.env</code> into Secret Manager (new version only on change), runs <code>gcloud run deploy</code></td></tr>
+      <tr><td>deploy/migrate_to_cloud.py</td><td>Scrolls every point from local Qdrant and upserts it to Qdrant Cloud with the same ID; fails unless the counts match</td></tr>
+      <tr><td>deploy/load_test.py</td><td>Sends the 100-question sample to the live service with an identity token and records client-side latency</td></tr>
+    </table></div>
+    <p>The service runs <code>--no-allow-unauthenticated</code>, because every request spends Claude, Cohere and OpenAI credit. It keeps <code>--min-instances 1</code> to keep cold starts out of P99, and <code>--max-instances 3</code> to cap spending if traffic runs away.</p>
+  </div>
+  <div>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/Dockerfile">Dockerfile</a></b><span>18 lines</span></div>
+    <pre class="code" data-code="docker"></pre>
+    <div class="codehead"><b><a href="https://github.com/vijaybhorems/provenance/blob/main/deploy/deploy.sh">deploy/deploy.sh</a></b><span>the deploy call</span></div>
+    <pre class="code" data-code="deploy"></pre>
+    <div class="dt"><div><span>Decision</span>Copy the index to Qdrant Cloud (13 minutes, $0) instead of re-embedding it (~80 minutes, ~$12).</div><div class="cost"><span>Trade-off</span>The cloud copy is a snapshot. A future re-index has to be migrated again.</div></div>
+  </div>
+</div></section>
+
+<!-- ============ REPO MAP ============ -->
+<section class="band" id="map-repo"><div class="wrap">
+  <h2>Repo map and a reading order</h2>
+  <p class="lede" style="margin-bottom:22px">If you're opening the code for the first time, read it in this order. Each step builds on the one before, and the first four files explain almost every result in the write-ups.</p>
+  <ol class="read">
+    <li><b>config.py</b>Every knob and its default, with comments pointing to the measurement behind it.</li>
+    <li><b>pipeline.py</b>The whole online path in 20 lines. Now you know the two calls to follow.</li>
+    <li><b>retrieval.py</b>Start at <code>retrieve()</code>, then read the helpers it calls, in order.</li>
+    <li><b>generate.py</b>Start at <code>answer()</code>, then <code>_segments</code>, <code>_uncited_spans</code>, <code>_assemble</code>.</li>
+    <li><b>corpus.py → chunking.py</b>How the text the reranker and Claude read was made.</li>
+    <li><b>index.py + embeddings.py</b>The Qdrant contract and the embedding cache.</li>
+    <li><b>evals/runner.py</b>How every number in <code>docs/RESULTS.md</code> was produced.</li>
+    <li><b>tests/test_core.py</b>24 small tests that pin down the behaviour above, with no network calls.</li>
+  </ol>
+  <h3 style="margin-top:36px">Every file</h3>
+  <div class="scroll"><table>
+    <tr><th>Path</th><th class="n">Lines</th><th>Role</th><th>Read it when you want to know…</th></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/config.py">src/provenance/config.py</a></code></td><td class="n">103</td><td>Settings</td><td>what a knob does and its default</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/cli.py">src/provenance/cli.py</a></code></td><td class="n">145</td><td>Commands</td><td>how to run something</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/corpus.py">src/provenance/corpus.py</a></code></td><td class="n">148</td><td>Records → Documents</td><td>where a header field came from</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/chunking.py">src/provenance/chunking.py</a></code></td><td class="n">155</td><td>Documents → Chunks</td><td>why a chunk starts or ends where it does</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/embeddings.py">src/provenance/embeddings.py</a></code></td><td class="n">84</td><td>OpenAI + cache</td><td>whether a run will cost money</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/index.py">src/provenance/index.py</a></code></td><td class="n">134</td><td>Qdrant schema + ingest</td><td>what a stored point looks like</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/subset.py">src/provenance/subset.py</a></code></td><td class="n">89</td><td>Practice library</td><td>which documents are in the dev index</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/retrieval.py">src/provenance/retrieval.py</a></code></td><td class="n">246</td><td>Search funnel</td><td>why a document was or wasn't retrieved</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/generate.py">src/provenance/generate.py</a></code></td><td class="n">330</td><td>Answer + citation checks</td><td>why a sentence was dropped</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/pipeline.py">src/provenance/pipeline.py</a></code></td><td class="n">60</td><td>Retrieve → generate</td><td>where the timings come from</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/api.py">src/provenance/api.py</a></code></td><td class="n">80</td><td>HTTP service</td><td>the request and response format</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/tracing.py">src/provenance/tracing.py</a></code></td><td class="n">60</td><td>Optional tracing</td><td>how to see a slow request step by step</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/evals/runner.py">src/provenance/evals/runner.py</a></code></td><td class="n">171</td><td>Eval runs</td><td>how a score was computed</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/evals/metrics.py">src/provenance/evals/metrics.py</a></code></td><td class="n">71</td><td>Metric formulas</td><td>exactly what recall@10 means here</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/evals/factuality.py">src/provenance/evals/factuality.py</a></code></td><td class="n">83</td><td>LLM judge</td><td>how "fully correct" is decided</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/evals/ann.py">src/provenance/evals/ann.py</a></code></td><td class="n">51</td><td>ANN check</td><td>whether approximate search loses results</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/tree/main/deploy">deploy/*</a></code>, <code><a href="https://github.com/vijaybhorems/provenance/blob/main/Dockerfile">Dockerfile</a></code></td><td class="n">287</td><td>Shipping</td><td>how production is set up</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/tests/test_core.py">tests/test_core.py</a></code></td><td class="n">205</td><td>Unit tests</td><td>the exact rules, by example</td></tr>
+    <tr><td><code><a href="https://github.com/vijaybhorems/provenance/blob/main/docs/DECISIONS.md">docs/DECISIONS.md</a></code>, <code><a href="https://github.com/vijaybhorems/provenance/blob/main/docs/RESULTS.md">docs/RESULTS.md</a></code></td><td class="n">–</td><td>Write-ups</td><td>why, and the numbers behind it</td></tr>
+  </table></div>
+  <div class="tally" style="margin-top:32px"><span>Your quiz score</span><b id="tallyNum">0</b><div class="track"><div class="bar" id="tallyBar" style="width:0"></div></div><span id="tallyNote" style="color:var(--muted);font-size:15px"></span></div>
+  <a class="xlink" href="../tutorial/">Next: the Provenance Field Guide, for the ideas and decisions →</a>
+</div></section>
+
+<footer class="band alt"><div class="wrap">
+  <p class="foot">Code excerpts are copied from <code>src/provenance/</code> and lightly trimmed where marked. Line numbers match the current source. Timings are production medians from <a href="https://github.com/vijaybhorems/provenance/blob/main/docs/DECISIONS.md#10-deployment-cloud-run--qdrant-cloud">docs/DECISIONS.md §10</a>; corpus sizes come from the dev-subset build (<code>data/</code> is not in the repo).</p>
+  <p class="foot">Source: <a href="https://github.com/vijaybhorems/provenance">github.com/vijaybhorems/provenance</a> · <a href="../">All Provenance guides</a></p>
+</div></footer>
+
+<script>
+/* ---------- code excerpts ---------- */
+const CODE = {
+hit: String.raw`@dataclass
+class Hit:
+    chunk_id: str
+    doc_id: str
+    source: str
+    title: str
+    text: str                    # display_text: header + body
+    score: float                 # first-stage score
+    rerank_score: float | None = None
+    created_at: str | None = None
+
+@dataclass
+class RetrievalResult:
+    hits: list[Hit]              # the final 10
+    candidates: list[Hit]        # before rerank, for diagnosis
+    timings_ms: dict[str, float]`,
+answer: String.raw`@dataclass
+class Answer:
+    text: str
+    citations: list[Citation]    # n, doc_id, chunk_id, source, title, cited_text
+    abstained: bool
+    retries: int = 0
+    dropped_uncited: list[str]   # sentences removed for having no citation
+    invalid_citations: int = 0   # quotes that weren't really in the chunk
+    usage: dict[str, int]
+    timings_ms: dict[str, float]`,
+config: String.raw`class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env", env_prefix="PROVENANCE_", extra="ignore")
+    ...
+    retrieval_mode: RetrievalMode = "hybrid"
+    fusion: Literal["rrf", "dbsf"] = "rrf"
+    prefetch_limit: int = 100      # candidates per first-stage retriever
+    rerank_model: str = "rerank-v4.0-pro"
+    # 200, not 50: +4.4 recall@10 on all 470 questions ... (RESULTS §8)
+    rerank_candidates: int = 200
+    title_hop: int = 20
+    title_hop_docs: int = 3
+    final_k: int = 10              # chunks given to the generator
+    max_chunks_per_doc: int = 3    # diversity cap
+    generation_model: str = "claude-opus-5-5"
+    generation_effort: Literal["low", "medium", "high"] = "low"
+    # 0 = no repair turn: uncited sentences are dropped. (RESULTS §2b)
+    citation_retries: int = 0
+    # Measured and rejected; kept off, for reproduction (RESULTS §7)
+    citation_title_date: bool = False
+    recency_cite_both: bool = False
+    recency_prefer_newest: bool = False`,
+cli: String.raw`def _settings(overrides: list[str] | None) -> Settings:
+    kv = {}
+    for item in overrides or []:
+        k, _, v = item.partition("=")
+        kv[k.strip()] = v.strip()
+    return get_settings(**kv)
+
+SetOpt = typer.Option(None, "--set", help="Override a setting: key=value (repeatable)")`,
+normalise: String.raw`def normalise(record: dict[str, Any], doc_id: str, path: str) -> Document:
+    source = path.split("/", 1)[0]
+    title_key = record.get("title_field_name") or "title"
+    content_keys = [k for k in record.get("content_field_names") or [] if k in record]
+    if not content_keys:  # fall back to the longest string field
+        strings = {k: v for k, v in record.items() if isinstance(v, str) and k not in _INTERNAL}
+        content_keys = [max(strings, key=lambda k: len(strings[k]))] if strings else []
+
+    title = _inline(record.get(title_key, "")) or Path(path).stem
+    header_parts: list[str] = []
+    extra_sections: list[Section] = []
+    for k, v in record.items():
+        if k in _INTERNAL or k in content_keys or k == title_key or v in (None, "", []):
+            continue
+        rendered = _inline(v)
+        if len(rendered) <= _HEADER_FIELD_MAX_CHARS:
+            header_parts.append(f"{k}: {rendered}")
+        else:
+            extra_sections.append(Section(k, render_value(v)))
+
+    header = f"[{source}] {title}"
+    if header_parts:
+        header += "\n" + " | ".join(header_parts)
+    ...
+    created = next((str(record[k]) for k in _DATE_KEYS if record.get(k)), None)`,
+pack: String.raw`def _pack(atoms: list[tuple[str, int]], budget: int, overlap: int) -> list[str]:
+    chunks: list[str] = []
+    cur: list[tuple[str, int]] = []
+    cur_tok = 0
+    for atom, n in atoms:
+        if cur and cur_tok + n > budget:
+            chunks.append("".join(a for a, _ in cur).strip())
+            # carry whole trailing atoms as overlap
+            carry: list[tuple[str, int]] = []
+            carry_tok = 0
+            for a, an in reversed(cur):
+                if carry_tok + an > overlap or a.startswith("## "):
+                    break
+                carry.insert(0, (a, an))
+                carry_tok += an
+            cur, cur_tok = carry, carry_tok
+        cur.append((atom, n))
+        cur_tok += n
+    ...`,
+embed: String.raw`def embed(self, texts: list[str]) -> np.ndarray:
+    keys = [EmbeddingCache.key(self.model, self.dims, t) for t in texts]
+    cached = self.cache.get_many(list(set(keys)))
+    missing = list(dict.fromkeys(t for t, k in zip(texts, keys) if k not in cached))
+    if missing:
+        batches = [missing[i : i + self.batch_size] for i in range(0, len(missing), self.batch_size)]
+        with ThreadPoolExecutor(self.concurrency) as pool:
+            for batch, vecs in zip(batches, pool.map(self._call, batches)):
+                new = {EmbeddingCache.key(self.model, self.dims, t): v for t, v in zip(batch, vecs)}
+                self.cache.put_many(new)
+                cached.update(new)
+    return np.stack([cached[k] for k in keys])
+
+@staticmethod
+def key(model: str, dims: int, text: str) -> str:      # EmbeddingCache
+    return hashlib.sha256(f"{model}|{dims}|{text}".encode()).hexdigest()`,
+collection: String.raw`quant = models.ScalarQuantization(
+    scalar=models.ScalarQuantizationConfig(type=models.ScalarType.INT8, quantile=0.99, always_ram=True)
+) if s.quantization else None
+client.create_collection(
+    s.collection,
+    vectors_config={
+        DENSE: models.VectorParams(
+            size=s.embedding_dims,
+            distance=models.Distance.COSINE,
+            # with quantization the int8 copy lives in RAM and float32 originals on disk
+            on_disk=s.quantization,
+            hnsw_config=models.HnswConfigDiff(m=s.hnsw_m, ef_construct=s.hnsw_ef_construct),
+        )
+    },
+    sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
+    quantization_config=quant,
+)
+for field in ("source", "doc_id"):
+    client.create_payload_index(s.collection, field, models.PayloadSchemaType.KEYWORD)
+
+def point_id(chunk_id: str) -> str:
+    return str(uuid.uuid5(_NS, chunk_id))`,
+subset: String.raw`stemmer = Stemmer.Stemmer("english")
+retriever = bm25s.BM25()
+retriever.index(bm25s.tokenize(texts, stopwords="en", stemmer=stemmer))
+
+q_tokens = bm25s.tokenize([q.question for q in questions], stopwords="en", stemmer=stemmer)
+results, _ = retriever.retrieve(q_tokens, k=negatives_per_question, n_threads=-1)
+negatives = {ids[i] for row in results for i in row}
+
+rng = random.Random(seed)
+pool = [d for d in ids if d not in gold and d not in negatives]
+rand = set(rng.sample(pool, min(n_random, len(pool))))
+
+dev = sorted(gold | negatives | rand)`,
+retrieve: String.raw`fusion = models.Fusion.RRF if s.fusion == "rrf" else models.Fusion.DBSF
+res = self.client.query_points(
+    s.collection,
+    prefetch=[
+        models.Prefetch(query=dense_q, using=DENSE, limit=s.prefetch_limit,
+                        filter=flt, params=self._dense_params()),
+        models.Prefetch(query=sparse_q, using=SPARSE, limit=s.prefetch_limit, filter=flt),
+    ],
+    query=models.FusionQuery(fusion=fusion),
+    limit=first_k,
+    with_payload=True,
+)
+candidates = [self._hit(p) for p in res.points]
+
+if s.title_hop and candidates and mode != "keyword":
+    with _Timer(t, "title_hop"):
+        candidates += self._title_hop(candidates, s.title_hop, flt)
+
+if rerank and candidates:
+    with _Timer(t, "rerank"):
+        rr = self._rerank_with_backoff(query, [c.text for c in candidates])
+    ranked = [Hit(**{**candidates[r.index].__dict__, "rerank_score": r.relevance_score})
+              for r in rr.results]
+else:
+    ranked = candidates
+hits = self._diversify(ranked, final_k, s.max_chunks_per_doc)
+return RetrievalResult(hits=hits, candidates=candidates, timings_ms=t)`,
+hop: String.raw`def _title_hop(self, candidates, limit, flt):
+    seen = {c.chunk_id for c in candidates}
+    tops = list(dict.fromkeys((c.doc_id, c.title[:300]) for c in candidates))[: self.s.title_hop_docs]
+    reqs = [
+        models.QueryRequest(query=self._sparse_query(title), using=SPARSE,
+                            limit=limit, filter=flt, with_payload=True)
+        for _, title in tops
+    ]
+    top_ids = {d for d, _ in tops}
+    out = []
+    for res in self.client.query_batch_points(self.s.collection, requests=reqs):
+        for h in map(self._hit, res.points):
+            if h.chunk_id not in seen and h.doc_id not in top_ids:
+                seen.add(h.chunk_id)
+                out.append(h)
+    return out`,
+answerloop: String.raw`def answer(self, question: str, hits: list[Hit]) -> Answer:
+    if not hits:
+        return Answer(ABSTAIN_TEXT, [], abstained=True)
+    messages = [{"role": "user",
+                 "content": [*self._documents(hits), {"type": "text", "text": question}]}]
+    while True:
+        resp = self._call(messages)
+        if resp.stop_reason == "refusal":
+            return Answer(ABSTAIN_TEXT, [], abstained=True, usage=usage)
+
+        segs, invalid = _segments(resp.content, hits)      # verify every quote
+        raw = "".join(s.text for s in segs).strip()
+        if raw.startswith(ABSTAIN_MARKER) and not any(s.cites for s in segs):
+            ans = Answer(ABSTAIN_TEXT, [], abstained=True, ...)
+            break
+
+        uncited = _uncited_spans(segs)                      # per-sentence check
+        if uncited and retries < self.s.citation_retries:   # 0 in production
+            ...  # ask Claude to rewrite (repair turn), then loop
+            continue
+
+        ans = self._assemble(segs, hits, uncited)           # drop, number, maybe abstain
+        break
+    ...
+    return ans`,
+uncited: String.raw`for m in list(_SENT.finditer(full)) + [None]:
+    end = m.start() if m else len(full)
+    sentence = full[start:end]
+    if sentence.strip() and not any(cited[start:end]) and _is_claim(sentence):
+        words = _content_words(sentence)
+        restated = words and len(words & evidence) / len(words) >= attribution_threshold
+        if not restated:
+            lead = len(sentence) - len(sentence.lstrip())
+            out.append((start + lead, end, sentence.strip()))
+    start = m.end() if m else len(full)`,
+pipeline: String.raw`def ask(self, question, mode=None, rerank=None, sources=None) -> QAResult:
+    t0 = time.perf_counter()
+    with span("qa", question=question, mode=mode or self.s.retrieval_mode):
+        with span("retrieve") as sp:
+            r = self.retriever.retrieve(question, mode=mode, rerank=rerank, sources=sources)
+            if sp is not None:
+                sp.set_attribute("retrieved_doc_ids", ",".join(r.doc_ids))
+        with span("generate"):
+            ans = self.generator.answer(question, r.hits)
+    timings = {**r.timings_ms, **ans.timings_ms, "total": (time.perf_counter() - t0) * 1000}
+    return QAResult(question=question, answer=ans, retrieved_doc_ids=r.doc_ids, ...)`,
+api: String.raw`@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _state["tracing"] = setup_tracing()
+    _state["pipeline"] = QAPipeline(get_settings())
+    await run_in_threadpool(_state["pipeline"].retriever.warmup)  # keep model loading out of P99
+    yield
+
+@app.post("/ask", response_model=AskResponse)
+async def ask(req: AskRequest):
+    p: QAPipeline = _state["pipeline"]
+    r = await run_in_threadpool(p.ask, req.question, req.mode, None, req.sources)
+    return AskResponse(answer=r.answer.text, abstained=r.answer.abstained,
+                       citations=[CitationOut(n=c.n, doc_id=c.doc_id, ...) for c in r.answer.citations],
+                       retrieved_doc_ids=r.retrieved_doc_ids, timings_ms=r.timings_ms)`,
+judge: String.raw`def judge(self, q: Question, answer_text: str, abstained: bool) -> dict:
+    if q.question_type == "info_not_found":
+        return {"fact_recall": 1.0 if abstained else 0.0, "contradiction": not abstained,
+                "correct": abstained, "reason": "abstention check"}
+    facts = q.answer_facts or [q.gold_answer]
+    ...
+    resp = self.client.messages.parse(
+        model=self.model, max_tokens=4000, system=JUDGE_SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+        output_config={"effort": "medium"},
+        output_format=Judgement,            # pydantic: facts[], answer_contradicts_gold, reason
+    )
+    j: Judgement = resp.parsed_output
+    verdicts = {v.fact_index: v.verdict for v in j.facts}
+    supported = sum(verdicts.get(i) == "supported" for i in range(len(facts)))
+    contradicted = any(verdicts.get(i) == "contradicted" for i in range(len(facts)))
+    recall = supported / len(facts)
+    contradiction = contradicted or j.answer_contradicts_gold
+    return {"fact_recall": recall, "contradiction": contradiction,
+            "correct": recall == 1.0 and not contradiction, ...}`,
+docker: String.raw`FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+WORKDIR /app
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
+    FASTEMBED_CACHE_PATH=/app/.fastembed PYTHONUNBUFFERED=1
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --extra tracing --no-install-project
+COPY src ./src
+RUN uv sync --frozen --no-dev --extra tracing
+
+# Bake the BM25 query encoder into the image, so cold starts don't download it
+RUN uv run python -c "from fastembed import SparseTextEmbedding; SparseTextEmbedding('Qdrant/bm25')"
+
+# Cloud Run injects $PORT
+CMD ["sh", "-c", "uv run --no-sync uvicorn provenance.api:app --host 0.0.0.0 --port ${"$"}{PORT:-8080}"]`,
+deploy: String.raw`$G run deploy "$SERVICE" \
+  --source . \
+  --region "$REGION" \
+  --service-account "$SA" \
+  --no-allow-unauthenticated \
+  --min-instances 1 --max-instances 3 \
+  --cpu 1 --memory 1Gi --concurrency 20 --timeout 60 \
+  --cpu-boost \
+  --set-env-vars "QDRANT_URL=$QDRANT_URL_CLOUD" \
+  --set-secrets "OPENAI_API_KEY=openai-api-key:latest,COHERE_API_KEY=cohere-api-key:latest,..."`,
+};
+
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const KW = 'def|class|return|if|elif|else|for|in|with|as|not|and|or|is|None|True|False|import|from|yield|while|break|continue|async|await|lambda|try|except|raise|FROM|RUN|COPY|ENV|WORKDIR|CMD';
+  const re = new RegExp(String.raw`(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(@\w+)|\b(${KW})\b`, 'g');
+  const hl = src => {
+    let out = '', last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'd' : 'k';
+      out += `<span class="${cls}">${esc(m[0])}</span>`;
+      last = re.lastIndex;
+    }
+    return out + esc(src.slice(last));
+  };
+  document.querySelectorAll('pre.code[data-code]').forEach(el => {
+    const src = CODE[el.dataset.code];
+    if (src) el.innerHTML = hl(src);
+  });
+
+  /* ---------- line numbers -> GitHub ---------- */
+  const SRC = {'c-corpus': 'corpus.py', 'c-index': 'index.py', 'c-retrieval': 'retrieval.py'};
+  for (const [id, f] of Object.entries(SRC)) {
+    document.querySelectorAll(`#${id} td.loc`).forEach(td => {
+      const n = td.textContent.replace(':', '').trim();
+      td.innerHTML = `<a href="https://github.com/vijaybhorems/provenance/blob/main/src/provenance/${f}#L${n}">:${n}</a>`;
+    });
+  }
+
+  /* ---------- "where it sits" strips ---------- */
+  const LANES = [
+    ['offline', [['corpus', '#c-corpus'], ['chunking', '#c-chunk'], ['embeddings', '#c-embed'], ['index', '#c-index'], ['subset', '#c-subset']]],
+    ['online', [['api', '#c-api'], ['retrieval', '#c-retrieval'], ['generate', '#c-generate']]],
+    ['around', [['config', '#c-config'], ['evals', '#c-evals'], ['deploy', '#c-deploy']]],
+  ];
+  document.querySelectorAll('.where').forEach(el => {
+    const here = el.dataset.here;
+    el.setAttribute('aria-label', 'Where this sits in the system');
+    el.innerHTML = LANES.map(([lane, items], i) =>
+      (i ? '<span class="sep" aria-hidden="true"></span>' : '') +
+      `<span class="lane">${lane}</span>` +
+      items.map(([n, href]) => `<a href="${href}"${n === here ? ' class="here" aria-current="true"' : ''}>${n}</a>`).join('')
+    ).join('');
+  });
+
+  /* ---------- time rows ---------- */
+  const T = [['Platform + network', 158], ['Embed question', 215], ['Qdrant search', 59], ['Title hop', 28], ['Rerank', 814], ['Generate (Claude)', 4100]];
+  const rowsEl = document.getElementById('timeRows');
+  rowsEl.innerHTML = T.map(([l, v]) => {
+    const w = Math.max(1.5, v / 4100 * 100);
+    return `<div class="row"><span class="lab">${esc(l)}</span><div class="track"><div class="bar ${v > 1000 ? 'p' : ''}" style="width:${w}%"></div></div><span class="val">${v >= 1000 ? (v / 1000).toFixed(1) + ' s' : v + ' ms'}</span></div>`;
+  }).join('');
+  const sum = T.reduce((a, [, v]) => a + v, 0);
+  const COLS = ['#ffffff', '#c3d6e8', '#8fd3ff', '#8fd3ff', '#7ee0b0', '#ff5c8a'];
+  document.getElementById('timeStack').innerHTML = T.map(([l, v], i) =>
+    `<div style="width:${v / sum * 100}%;background:${COLS[i]}">${v > 700 ? esc(l.split(' (')[0]) : ''}</div>`).join('');
+
+  /* ---------- the floor plan ---------- */
+  const SKY = '#8fd3ff', PINK = '#ff5c8a', INK = '#ffffff', MUTED = '#c3d6e8', BOX = '#143c66', BOX2 = '#0a2a4a', RULE = 'rgba(143,211,255,.35)';
+  const N = {
+    data:     {file: 'data/raw/', title: 'EnterpriseRAG-Bench', sub: '512k records · 500 questions', href: '#offline'},
+    subset:   {file: 'subset.py', title: 'Choose a practice library', sub: '47,599 docs incl. look-alikes', href: '#c-subset'},
+    corpus:   {file: 'corpus.py', title: 'Read and tidy each record', sub: 'JSON → header + body', href: '#c-corpus'},
+    chunk:    {file: 'chunking.py', title: 'Cut into chunks', sub: '≤512 tokens, 64 overlap', href: '#c-chunk'},
+    embed:    {file: 'embeddings.py', title: 'Make search vectors', sub: 'meaning (OpenAI) + BM25', href: '#c-embed'},
+    index:    {file: 'index.py', title: 'Load into Qdrant', sub: 'collection + batched upsert', href: '#c-index'},
+    client:   {file: 'HTTPS', title: 'Caller', sub: 'POST /ask → answer + citations', href: '#request'},
+    api:      {file: 'api.py', title: 'Front door', sub: 'validate, warm up, /health', href: '#c-api'},
+    pipeline: {file: 'pipeline.py', title: 'Run the steps, time them', sub: 'retrieve → generate', href: '#c-api'},
+    retrieval:{file: 'retrieval.py', title: 'Find the best 10 chunks', sub: 'hybrid → hop → rerank → cap', href: '#c-retrieval'},
+    generate: {file: 'generate.py', title: 'Write and check the answer', sub: 'cite → verify → drop uncited', href: '#c-generate'},
+    qdrant:   {store: true, title: 'Qdrant', lines: ['195,363 chunks', 'meaning vectors (int8) + BM25', 'payload: text, title, date'], href: '#c-index'},
+    openai:   {pill: true, title: 'OpenAI embeddings', short: 'OpenAI', href: '#c-embed'},
+    cohere:   {pill: true, title: 'Cohere Rerank', short: 'Cohere', href: '#c-retrieval'},
+    claude:   {pill: true, title: 'Claude Opus 5.5', short: 'Claude', href: '#c-generate'},
+  };
+  const AROUND = [['config.py', 'settings', '#c-config'], ['cli.py', 'commands', '#c-config'], ['tracing.py', 'spans', '#c-api'], ['evals/', 'scores', '#c-evals'], ['deploy/', 'Cloud Run', '#c-deploy'], ['tests/', '24 tests', '#map-repo']];
+
+  const WIDE = (() => {
+    const L = 20, M = 445, R = 870, W = 310, H = 68, ys = [50, 138, 226, 314, 402, 490];
+    const pos = {};
+    ['data', 'subset', 'corpus', 'chunk', 'embed', 'index'].forEach((k, i) => pos[k] = [L, ys[i], W, H]);
+    ['client', 'api', 'pipeline', 'retrieval'].forEach((k, i) => pos[k] = [R, ys[i], W, H]);
+    pos.generate = [R, 490, W, H];
+    pos.qdrant = [M, 230, W, 150];
+    pos.openai = [M, 56, W, 48];
+    pos.cohere = [M, 420, W, 48];
+    pos.claude = [M, 500, W, 48];
+    return {
+      w: 1200, h: 690, pos, short: false,
+      lanes: [[L, 'OFFLINE · build the index, once'], [M, 'SHARED · store and services'], [R, 'ONLINE · every question']],
+      edges: [
+        ['data', 'subset', 'b', 't'], ['subset', 'corpus', 'b', 't'], ['corpus', 'chunk', 'b', 't'], ['chunk', 'embed', 'b', 't'], ['embed', 'index', 'b', 't'],
+        ['embed', 'openai', 'r', 'l', 1], ['index', 'qdrant', 'r', 'l'],
+        ['client', 'api', 'b', 't'], ['api', 'pipeline', 'b', 't'], ['pipeline', 'retrieval', 'b', 't'], ['retrieval', 'generate', 'b', 't'],
+        ['retrieval', 'qdrant', 'l', 'r'], ['retrieval', 'openai', 'l', 'r', 1], ['retrieval', 'cohere', 'l', 'r', 1], ['generate', 'claude', 'l', 'r', 1],
+      ],
+      ret: `M${R + W},${490 + H / 2} h12 V${50 + H / 2} h-12`,
+      bar: [20, 600, 1160, 70, 'row'],
+    };
+  })();
+  const NARROW = (() => {
+    const X = 14, W = 262, H = 68, PX = 290, PW = 96;
+    const pos = {};
+    ['data', 'subset', 'corpus', 'chunk', 'embed', 'index'].forEach((k, i) => pos[k] = [X, 40 + i * 82, W, H]);
+    pos.openai = [PX, 40 + 4 * 82 + 10, PW, 48];
+    pos.qdrant = [X, 540, 372, 116];
+    ['client', 'api', 'pipeline', 'retrieval', 'generate'].forEach((k, i) => pos[k] = [X, 720 + i * 82, W, H]);
+    pos.cohere = [PX, 720 + 3 * 82 + 10, PW, 48];
+    pos.claude = [PX, 720 + 4 * 82 + 10, PW, 48];
+    const ry = 720 + 3 * 82 + H / 2;
+    return {
+      w: 400, h: 1310, pos, short: true,
+      lanes: [[X, 'OFFLINE · build the index, once'], [X, 'ONLINE · every question', 706]],
+      edges: [
+        ['data', 'subset', 'b', 't'], ['subset', 'corpus', 'b', 't'], ['corpus', 'chunk', 'b', 't'], ['chunk', 'embed', 'b', 't'], ['embed', 'index', 'b', 't'],
+        ['embed', 'openai', 'r', 'l', 1], ['index', 'qdrant', 'b', 't'],
+        ['client', 'api', 'b', 't'], ['api', 'pipeline', 'b', 't'], ['pipeline', 'retrieval', 'b', 't'], ['retrieval', 'generate', 'b', 't'],
+        ['retrieval', 'cohere', 'r', 'l', 1], ['generate', 'claude', 'r', 'l', 1],
+      ],
+      extra: [`M${X},${ry} H5 V598 H${X}`],
+      bar: [14, 1140, 372, 160, 'grid'],
+    };
+  })();
+
+  const anchor = ([x, y, w, h], side) => side === 'b' ? [x + w / 2, y + h] : side === 't' ? [x + w / 2, y] : side === 'l' ? [x, y + h / 2] : [x + w, y + h / 2];
+
+  const draw = () => {
+    const svg = document.getElementById('map');
+    const L = svg.parentElement.clientWidth >= 940 ? WIDE : NARROW;
+    svg.setAttribute('viewBox', `0 0 ${L.w} ${L.h}`);
+    const tf = L.short ? 1 : 1.08;
+    let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${SKY}"/></marker>
+      <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${MUTED}"/></marker></defs>`;
+    L.lanes.forEach(([x, label, y]) => { s += `<text x="${x}" y="${y || 26}" fill="${MUTED}" font-size="${12 * tf}" font-weight="700" letter-spacing="1.2">${label}</text>`; });
+    // edges first, under boxes
+    L.edges.forEach(([a, b, sa, sb, svc]) => {
+      const [x1, y1] = anchor(L.pos[a], sa), [x2, y2] = anchor(L.pos[b], sb);
+      s += `<path d="M${x1},${y1} L${x2},${y2}" fill="none" stroke="${svc ? MUTED : SKY}" stroke-width="1.6" ${svc ? 'stroke-dasharray="5 4"' : ''} marker-end="url(#${svc ? 'ap' : 'ah'})" opacity="${svc ? .75 : 1}"/>`;
+    });
+    if (L.ret) s += `<path d="${L.ret}" fill="none" stroke="${SKY}" stroke-width="1.6" stroke-dasharray="2 4" marker-end="url(#ah)"/>`;
+    (L.extra || []).forEach(d => { s += `<path d="${d}" fill="none" stroke="${SKY}" stroke-width="1.6" marker-end="url(#ah)"/>`; });
+    for (const [k, n] of Object.entries(N)) {
+      const p = L.pos[k];
+      if (!p) continue;
+      const [x, y, w, h] = p;
+      s += `<a href="${n.href}" aria-label="${n.file ? n.file + ': ' : ''}${n.title}">`;
+      if (n.pill) {
+        s += `<rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${BOX2}" stroke="${MUTED}" stroke-dasharray="5 4"/>`;
+        s += `<text x="${x + w / 2}" y="${y + h / 2 + 5}" fill="${INK}" font-size="${14 * tf}" font-weight="600" text-anchor="middle">${L.short ? n.short : n.title}</text>`;
+      } else if (n.store) {
+        s += `<rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="#0f3156" stroke="${SKY}" stroke-width="2"/>`;
+        s += `<text x="${x + w / 2}" y="${y + 38}" fill="${INK}" font-size="${24 * tf}" font-weight="300" text-anchor="middle">${n.title}</text>`;
+        n.lines.forEach((ln, i) => { s += `<text x="${x + w / 2}" y="${y + 64 + i * 19}" fill="${MUTED}" font-size="${13 * tf}" text-anchor="middle">${ln}</text>`; });
+      } else {
+        s += `<rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${BOX}" stroke="${RULE}"/>`;
+        s += `<text x="${x + 14}" y="${y + 20}" fill="${SKY}" font-size="${12 * tf}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${n.file}</text>`;
+        s += `<text x="${x + 14}" y="${y + 41}" fill="${INK}" font-size="${15.5 * tf}" font-weight="600">${n.title}</text>`;
+        s += `<text x="${x + 14}" y="${y + 59}" fill="${MUTED}" font-size="${12.5 * tf}">${n.sub}</text>`;
+      }
+      s += `</a>`;
+    }
+    // around-everything bar
+    const [bx, by, bw, bh, mode] = L.bar;
+    s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14" fill="none" stroke="${RULE}"/>`;
+    if (mode === 'row') {
+      s += `<text x="${bx + 18}" y="${by + 41}" fill="${MUTED}" font-size="${12 * tf}" font-weight="700" letter-spacing="1.2">AROUND EVERYTHING</text>`;
+      const cw = (bw - 190) / AROUND.length;
+      AROUND.forEach(([f, d, href], i) => {
+        const x = bx + 190 + i * cw;
+        s += `<a href="${href}" aria-label="${f}: ${d}"><rect class="box" x="${x}" y="${by + 13}" width="${cw - 10}" height="${bh - 26}" rx="10" fill="${BOX}" stroke="${RULE}"/>
+          <text x="${x + 12}" y="${by + 33}" fill="${SKY}" font-size="${12 * tf}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${f}</text>
+          <text x="${x + 12}" y="${by + 51}" fill="${MUTED}" font-size="${12.5 * tf}">${d}</text></a>`;
+      });
+    } else {
+      s += `<text x="${bx + 14}" y="${by + 24}" fill="${MUTED}" font-size="12" font-weight="700" letter-spacing="1.2">AROUND EVERYTHING</text>`;
+      const cw = (bw - 28 - 8) / 2, ch = 36;
+      AROUND.forEach(([f, d, href], i) => {
+        const x = bx + 14 + (i % 2) * (cw + 8), y = by + 38 + Math.floor(i / 2) * (ch + 6);
+        s += `<a href="${href}" aria-label="${f}: ${d}"><rect class="box" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="8" fill="${BOX}" stroke="${RULE}"/>
+          <text x="${x + 10}" y="${y + 23}" font-size="12.5"><tspan fill="${SKY}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${f}</tspan><tspan fill="${MUTED}" dx="6">${d}</tspan></text></a>`;
+      });
+    }
+    svg.innerHTML = s;
+  };
+  draw();
+  let lastW = 0;
+  new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== lastW) { lastW = w; draw(); } }).observe(document.getElementById('map').parentElement);
+}
+</script>
+<script>
+{
+  const QUIZ = {
+    big: [
+      {q: 'Which part of the system do the offline and online halves share?', o: ['The chunker', 'The Qdrant collection', 'The FastAPI server'], a: 1, w: 'Offline code writes points into Qdrant; online code reads them. That point shape is the only contract between the halves.'},
+      {q: 'Why does every eval run save the whole Settings object?', o: ['So any score can be traced back to the exact configuration that produced it', 'Because the API requires it', 'To make reports smaller'], a: 0, w: 'Without the settings, a number in the write-up couldn\'t be reproduced or explained.'},
+    ],
+    request: [
+      {q: 'Which step takes most of a request\'s time?', o: ['Qdrant search', 'Reranking', 'Claude writing the answer'], a: 2, w: 'Generation is about 4.1 s of a 5.5 s median request. Search is about 60 ms.'},
+      {q: 'What does retrieve() hand to answer()?', o: ['A list of Hit objects (the final 10 chunks)', 'The raw Qdrant response', 'A prompt string'], a: 0, w: 'The Hit dataclass is the interface, so each half can be tested or swapped on its own.'},
+    ],
+    offline: [
+      {q: 'Why is the offline path built from generators (yield)?', o: ['They run faster on GPUs', 'Records stream through one at a time, so the whole corpus never sits in memory', 'Qdrant only accepts generators'], a: 1, w: 'Corpus.iter, iter_chunks and _batches pass items along lazily, so memory stays flat however big the corpus is.'},
+      {q: 'Where do fields like customer name and ticket key end up?', o: ['Dropped', 'Only in a separate database', 'In the header line repeated on every chunk'], a: 2, w: 'Short fields join the header as "key: value", so keyword search can match them and Claude can see them.'},
+    ],
+    'c-config': [
+      {q: 'How would you try rerank depth 100 for one run without editing code?', o: ['Edit config.py and revert later', 'Pass --set rerank_candidates=100 on the command line', 'Restart Qdrant with a new flag'], a: 1, w: '--set builds a Settings object with that one field changed, and the run report saves it.'},
+      {q: 'Why keep rejected experiments as flags that default to False?', o: ['So their measured results can be reproduced later', 'They will be switched on in production next month', 'Python requires every field to have a default'], a: 0, w: 'The flags document what was tried, and let anyone re-run the exact experiment.'},
+    ],
+    'c-corpus': [
+      {q: 'How does normalise() know which field is a record\'s body?', o: ['It guesses from the file name', 'There is a separate parser per source', 'The record lists it in content_field_names'], a: 2, w: 'Records describe themselves; if the hint is missing, it falls back to the longest string field.'},
+      {q: 'What happens to a field whose value is longer than 200 characters?', o: ['It becomes an extra body section', 'It is cut to 200 characters', 'It is thrown away'], a: 0, w: 'Short values go into the header, long ones into the body, so nothing is lost.'},
+    ],
+    'c-chunk': [
+      {q: 'What does the overlap between two chunks consist of?', o: ['Exactly 64 tokens, cut anywhere', 'Whole atoms (sentences or paragraphs) from the end of the previous chunk, up to 64 tokens', 'The document title'], a: 1, w: '_pack carries whole trailing atoms, so overlap never starts mid-sentence, and it never carries a heading.'},
+      {q: 'Why is the header subtracted from the 512-token budget?', o: ['To save money on Claude', 'Qdrant rejects long payloads', 'So header + body together stay within the chunk size'], a: 2, w: 'The header is repeated on every chunk, so the body budget is what is left after it (capped at 120 tokens).'},
+    ],
+    'c-embed': [
+      {q: 'Why does the cache key include the model name and dimensions?', o: ['The same text has a different vector under a different model or size', 'To make the key longer and safer', 'SQLite needs three columns'], a: 0, w: 'Without them, switching to 3,072 dimensions could silently return old 1,024-number vectors.'},
+      {q: 'Why are question embeddings not cached by default?', o: ['They are too large', 'A cache hit would hide the ~200 ms OpenAI call from latency evals', 'OpenAI forbids it'], a: 1, w: 'Eval questions repeat between runs; real user questions mostly don\'t.'},
+    ],
+    'c-index': [
+      {q: 'Why is each point\'s ID uuid5(chunk_id) rather than a random ID?', o: ['It is shorter', 'Random IDs are slower to search', 'The same chunk always gets the same ID, so re-running ingest overwrites instead of duplicating'], a: 2, w: 'Deterministic IDs make ingest and the cloud migration safe to repeat.'},
+      {q: 'What turns the sparse vectors into BM25 scoring?', o: ['The IDF modifier on the sparse vector config', 'Cohere', 'The HNSW graph'], a: 0, w: 'Qdrant weights each term by how rare it is across the collection: the "inverse document frequency" in BM25.'},
+    ],
+    'c-subset': [
+      {q: 'Why add 21,877 keyword look-alikes to the practice library?', o: ['To make indexing slower on purpose', 'Without them, search would look far easier than on the real corpus', 'They contain the answers'], a: 1, w: 'Hard negatives are the documents most likely to be ranked above the right one.'},
+      {q: 'Where were those look-alikes searched for?', o: ['In the practice library itself', 'On the web', 'Across the full 512,000-document corpus'], a: 2, w: 'Searching the full corpus finds the real competitors each question will face.'},
+    ],
+    'c-retrieval': [
+      {q: 'The title hop runs keyword searches on what?', o: ['The titles of the top 3 first-stage documents', 'The question, a second time', 'Every document title in the collection'], a: 0, w: 'It pulls in related documents, such as the other version of a conflicting fact, that share title words but not the question\'s identifier.'},
+      {q: 'Why use the top 3 titles rather than only the top 1?', o: ['Three is the API limit', 'The top-1 document can swap between runs, so a single title made results unstable', 'It costs less'], a: 1, w: 'Small differences in query embeddings let RRF swap ranks 1 and 2; three titles in one batched call cover that.'},
+    ],
+    'c-generate': [
+      {q: 'When does _segments() count a citation as invalid?', o: ['When it cites more than one document', 'When the sentence is short', 'When the quoted text isn\'t actually found in the cited chunk'], a: 2, w: 'Each quote is checked against the chunk text, at the exact character range or after collapsing whitespace.'},
+      {q: 'An uncited sentence reads "The limits are:". Is it dropped?', o: ['No: it ends with ":" so it is a lead-in, not a claim', 'Yes: every uncited sentence is dropped', 'Only if the answer is long'], a: 0, w: '_is_claim skips lead-ins and sentences under 6 words, which introduce cited items rather than state facts.'},
+    ],
+    'c-api': [
+      {q: 'Why does the async /ask endpoint call p.ask through run_in_threadpool?', o: ['To make each request faster', 'The SDK calls block; on the event loop they would freeze every other request', 'FastAPI requires threads for POST'], a: 1, w: 'While one request waits on Claude in a thread, the server keeps accepting others.'},
+      {q: 'What does span() do when no tracing backend is configured?', o: ['Raises an error', 'Writes traces to a local file', 'Yields None and costs nothing'], a: 2, w: 'Tracing is optional: without ARIZE_* or PHOENIX settings, spans are no-ops.'},
+    ],
+    'c-evals': [
+      {q: 'An info_not_found question counts as correct when…', o: ['The system abstained ("not found")', 'The answer is under 120 words', 'The judge finds a supporting fact'], a: 0, w: 'For those questions the right behaviour is to not answer, so no judge call is needed.'},
+      {q: 'Why save every per-question row, not just the averages?', o: ['The averages are wrong', 'To compare two runs question by question and count which ones flipped', 'The benchmark requires it'], a: 1, w: 'With a 4-point noise floor, counting per-question wins and losses tells you more than a small change in the average.'},
+    ],
+    'c-deploy': [
+      {q: 'Why is the BM25 model baked into the Docker image?', o: ['It\'s required by Cloud Run', 'To keep secrets safe', 'So a cold start doesn\'t have to download it'], a: 2, w: 'Downloading it at startup would add to cold-start time and depend on the network.'},
+      {q: 'Why is the service private (--no-allow-unauthenticated)?', o: ['Every request spends Claude, Cohere and OpenAI credit', 'Public services are slower', 'Qdrant requires it'], a: 0, w: 'Callers need a Google identity token, which caps who can spend money on the service.'},
+    ],
+  };
+  const TOTAL = Object.values(QUIZ).reduce((n, qs) => n + qs.length, 0);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const KEY = 'provenance-arch-quiz-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+
+  const tally = () => {
+    let right = 0, done = 0;
+    for (const [sec, qs] of Object.entries(QUIZ)) qs.forEach((q, i) => {
+      const v = saved[sec + ':' + i];
+      if (v !== undefined) { done++; if (v === q.a) right++; }
+    });
+    const num = document.getElementById('tallyNum'), bar = document.getElementById('tallyBar'), note = document.getElementById('tallyNote');
+    if (num) num.textContent = `${right} of ${TOTAL}`;
+    if (bar) bar.style.width = (right / TOTAL * 100) + '%';
+    if (note) note.textContent = done === 0 ? 'Answer the questions at the end of each section.' : done < TOTAL ? `${done} of ${TOTAL} answered so far.` : right === TOTAL ? 'All answered, all right.' : 'All answered. Wrong ones show the right answer and why.';
+  };
+
+  const render = (sec) => {
+    const qs = QUIZ[sec], box = document.getElementById('quiz-' + sec);
+    if (!box) return;
+    const right = qs.filter((q, i) => saved[sec + ':' + i] === q.a).length;
+    const done = qs.filter((q, i) => saved[sec + ':' + i] !== undefined).length;
+    box.innerHTML = `<div class="quiz-head"><h3>Check yourself</h3><span class="quiz-score">${done ? `${right} of ${qs.length} right` : `${qs.length} questions`}</span></div>
+      <div class="qgrid">${qs.map((q, i) => {
+        const pick = saved[sec + ':' + i], answered = pick !== undefined;
+        const opts = q.o.map((o, j) => {
+          let cls = 'opt';
+          if (answered) cls += j === q.a ? ' right' : j === pick ? ' wrong' : ' dim';
+          return `<button type="button" class="${cls}" data-s="${sec}" data-q="${i}" data-o="${j}" ${answered ? 'disabled' : ''} aria-pressed="${pick === j}">${esc(o)}</button>`;
+        }).join('');
+        const why = answered ? `<p class="why ${pick === q.a ? 'ok' : 'no'}" aria-live="polite"><b>${pick === q.a ? 'Right.' : 'Not quite.'}</b> ${esc(q.w)}</p>` : '';
+        return `<div class="qq"><p class="qt">${i + 1}. ${esc(q.q)}</p><div class="opts">${opts}</div>${why}</div>`;
+      }).join('')}</div>
+      ${done ? `<button type="button" class="qreset" data-reset="${sec}">Try these again</button>` : ''}`;
+  };
+
+  for (const sec of Object.keys(QUIZ)) {
+    const el = document.getElementById(sec);
+    if (!el) continue;
+    el.insertAdjacentHTML('beforeend', `<div class="wrap"><div class="quiz" id="quiz-${sec}" aria-label="Quiz"></div></div>`);
+    render(sec);
+  }
+  tally();
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button.opt, button.qreset');
+    if (!b) return;
+    if (b.dataset.reset) {
+      const sec = b.dataset.reset;
+      QUIZ[sec].forEach((q, i) => delete saved[sec + ':' + i]);
+      save(); render(sec); tally();
+      const first = document.querySelector(`#quiz-${sec} button.opt`);
+      if (first) first.focus();
+      return;
+    }
+    const sec = b.dataset.s, i = +b.dataset.q, o = +b.dataset.o;
+    if (saved[sec + ':' + i] !== undefined) return;
+    saved[sec + ':' + i] = o;
+    save(); render(sec); tally();
+  });
+}
+</script>
+</body>
+</html>

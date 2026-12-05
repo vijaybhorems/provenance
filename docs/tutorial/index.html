@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenance Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a patient senior engineer explaining to a beginner, plain and exact
+   IDEA a library field guide: the system is a research library, each part a person or tool in it
+   PICTURE the pipeline drawn as one route of stations, with the library job and the real time under each
+   COLOUR deep sea ground in both themes, white ink, sky for analogies, signal pink for the catch
+   TYPE Hanken Grotesk 300 very large for titles, Hanken Grotesk for text
+   LAYOUT tall top strip with title and the pipeline; then full-width bands, text beside its drawing; phone stacks title, picture, text */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f3156;--panel2:#143c66;--ink:#ffffff;--muted:#c3d6e8;--sky:#8fd3ff;--pink:#ff5c8a;--rule:rgba(143,211,255,.22);--green:#7ee0b0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,4.5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+h1{font-weight:300;font-size:clamp(36px,5.2vw,62px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance;max-width:20ch}
+h2{font-weight:300;font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance;max-width:24ch}
+h3{font-size:19px;font-weight:600;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:68ch}
+.lede{font-size:20px;color:var(--muted);max-width:60ch}
+a{color:var(--sky)}
+strong{font-weight:600}
+code{font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(143,211,255,.12);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:#061a2e;border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0 0 16px}
+.scroll{overflow-x:auto}
+.toc{position:relative;z-index:5;background:#08203a;border-block:1px solid var(--rule);display:flex;gap:6px;padding:10px max(5vw,16px);white-space:nowrap}
+.toc a{flex:none;color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.toc a:hover,.toc a:focus-visible{background:var(--panel2);color:var(--ink);outline:none}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:899px){.two{grid-template-columns:minmax(0,1fr)}}
+.analogy{background:var(--panel2);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;margin:0 0 18px}
+.alt .analogy{background:#0a2a4a}
+.analogy b{display:block;color:var(--sky);font-weight:600;margin-bottom:4px;font-size:15px}
+.analogy p{margin:0;max-width:none}
+.dt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:18px 0}
+@media(max-width:600px){.dt{grid-template-columns:minmax(0,1fr)}}
+.dt div{border-top:2px solid var(--rule);padding-top:10px}
+.dt div.cost{border-top-color:var(--pink)}
+.dt span{display:block;font-size:14px;color:var(--muted);margin-bottom:2px}
+.lesson{color:var(--sky);font-weight:600;max-width:68ch}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--muted);margin-top:10px;max-width:68ch}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.static{display:block;width:100%;height:auto;min-width:540px}
+.rows{display:grid;gap:10px;margin:8px 0 6px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.row .lab{color:var(--muted)}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{background:rgba(143,211,255,.10);border-radius:6px;height:22px;position:relative;overflow:hidden}
+.bar{height:100%;background:var(--sky);border-radius:6px}
+.bar.p{background:var(--pink)}
+.bar.w{background:#ffffff}
+.pair .track{height:12px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--muted);margin:6px 0 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.pick td{color:var(--ink);font-weight:600}
+.funnel{display:grid;gap:8px;margin:6px 0}
+.fstep{background:var(--panel2);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:0 auto;text-align:center}
+.fstep b{display:block;font-size:24px;font-weight:300;letter-spacing:-.01em}
+.fstep span{color:var(--muted);font-size:15px}
+.mock{background:#f7fbff;color:#10243a;border-radius:14px;padding:20px 22px;font-size:16px;line-height:1.6;box-shadow:0 0 0 1px var(--rule)}
+.mock .q{font-weight:600;margin-bottom:10px}
+.mock sup{color:#0b63b6;font-weight:700}
+.mock .drop{text-decoration:line-through;text-decoration-color:#d81b5a;text-decoration-thickness:2px;color:#7a8594}
+.mock .note{display:inline-block;background:#ffe3ec;color:#a3123f;border-radius:6px;padding:0 6px;font-size:14px;margin-left:4px}
+.mock ol{margin:12px 0 0;padding-left:20px;font-size:14px;color:#3b4b5e}
+.layers{counter-reset:l;list-style:none;padding:0;margin:0 0 14px}
+.layers li{counter-increment:l;padding:12px 0 12px 46px;position:relative;border-bottom:1px solid var(--rule);max-width:68ch}
+.layers li::before{content:counter(l);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--sky);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:10px 0 18px}
+.metric{background:var(--panel2);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.metric b{display:block;font-size:17px;margin-bottom:4px}
+.metric p{font-size:15px;margin:0;color:var(--muted)}
+.metric em{font-style:normal;color:var(--sky)}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:2px;background:var(--rule)}
+.tl li{position:relative;padding:0 0 22px 48px}
+.tl li::before{content:"";position:absolute;left:8px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--sky)}
+.tl li.bad::before{border-color:var(--pink)}
+.tl li.good::before{border-color:var(--green);background:var(--green)}
+.tl li.find::before{border-color:#fff;background:#fff}
+.tl h4{margin:0 0 4px;font-size:17px;font-weight:600}
+.tl p{margin:0;font-size:16px;color:var(--muted)}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.chip.bad{background:var(--pink);color:#2b0010}
+.chip.good{background:var(--green);color:#03281a}
+.chip.find{background:#fff;color:var(--bg)}
+.stack{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.stack div{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--bg);white-space:nowrap;overflow:hidden}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:12px;counter-reset:r;list-style:none;padding:0;margin:0}
+.rules li{background:var(--panel2);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;font-size:16px}
+.rules li b{display:block;margin-bottom:4px;font-size:17px}
+dl.gloss{display:grid;grid-template-columns:minmax(9em,14em) minmax(0,1fr);gap:0;margin:0}
+dl.gloss dt{font-weight:600;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+dl.gloss dd{margin:0;padding:10px 0;border-bottom:1px solid var(--rule);color:var(--muted)}
+@media(max-width:600px){dl.gloss{grid-template-columns:minmax(0,1fr)}dl.gloss dt{border-bottom:0;padding-bottom:0}.row{grid-template-columns:7.5em minmax(0,1fr) 4em;font-size:14px}table{font-size:14px}th,td{padding:7px 6px}body{font-size:16px}.lede{font-size:18px}}
+.foot{color:var(--muted);font-size:15px}
+.hero-fig{height:380px;margin-top:22px}
+@media(prefers-reduced-motion:no-preference){.token{animation:ride 7s linear infinite}}
+@keyframes ride{from{offset-distance:0%}to{offset-distance:100%}}
+.quiz{margin-top:clamp(28px,4vw,48px);border:1px solid var(--rule);border-radius:16px;padding:clamp(18px,2.5vw,28px);background:var(--panel)}
+.alt .quiz{background:#0a2a4a}
+.quiz-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;margin-bottom:6px}
+.quiz-head h3{margin:0;font-size:22px;font-weight:600}
+.quiz-score{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:22px 32px;margin-top:12px}
+.qq p.qt{font-weight:600;margin:0 0 10px;max-width:none}
+.opts{display:grid;gap:8px}
+button.opt{display:block;width:100%;text-align:left;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--panel2);color:var(--ink);font:inherit;font-size:16px;line-height:1.4;cursor:pointer}
+button.opt:hover:not(:disabled){border-color:var(--sky)}
+button.opt:focus-visible,.qreset:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button.opt:disabled{cursor:default}
+button.opt.right{background:#0e4535;border-color:var(--green)}
+button.opt.wrong{background:#4a1630;border-color:var(--pink)}
+button.opt.dim{opacity:.6}
+.why{font-size:15px;color:var(--muted);margin:10px 0 0;max-width:none}
+.why b{color:var(--ink)}
+.why.ok b{color:var(--green)}
+.why.no b{color:var(--pink)}
+.qreset{margin-top:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--sky);font:inherit;font-size:15px;cursor:pointer}
+.qreset:hover{border-color:var(--sky)}
+.tally{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 22px;font-size:17px}
+.tally b{font-size:28px;font-weight:300;font-variant-numeric:tabular-nums}
+.tally .track{flex:1 1 200px;max-width:420px;height:12px}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:28px">
+  <div class="wrap">
+    <h1>How we built a question-answerer that shows its receipts</h1>
+    <p class="lede">A beginner's guide to Provenance: a system that answers questions about a company's Slack, email, Jira and docs, and cites the exact source for every sentence. Each part below comes with an everyday analogy, the decision we made, what it cost, and the number that settled it.</p>
+    <figure>
+      <div class="fig hero-fig" id="heroFig"><svg id="hero" role="img" aria-label="The Provenance pipeline: a question goes through keyword search and meaning search in parallel, the two lists are fused, a reranker picks the best 10 chunks, Claude writes an answer with citations, and a checker removes any sentence without a citation."></svg></div>
+      <figcaption>One question's trip through the system. Under each station is its job in library terms. Times are medians measured in production; the model writing the answer takes about three quarters of the wait.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc scroll" aria-label="Sections">
+  <a href="#rag">1 · RAG basics</a><a href="#data">2 · Know the data</a><a href="#dev">3 · Practice corpus</a><a href="#chunks">4 · Chunking</a><a href="#embed">5 · Embeddings</a><a href="#vdb">6 · Vector database</a><a href="#hybrid">7 · Hybrid search</a><a href="#rerank">8 · Reranking</a><a href="#cap">9 · Diversity cap</a><a href="#cite">10 · Citations</a><a href="#evals">11 · Evals</a><a href="#recency">12 · A detective story</a><a href="#ship">13 · Shipping it</a><a href="#rules">Rules of thumb</a><a href="#gloss">Glossary</a>
+</nav>
+
+<section class="band" id="rag"><div class="wrap two">
+  <div>
+    <h2>RAG turns a closed-book exam into an open-book one</h2>
+    <div class="analogy"><b>Think of it like</b><p>A large language model on its own is a clever student taking a closed-book exam: it answers fluently from memory, and when it doesn't know, it may bluff. Retrieval-augmented generation (RAG) hands that student the right pages from the library first, and only then asks the question.</p></div>
+    <p>The model has never seen this company's internal documents, and they change daily. Retraining it on them would be slow and expensive. So at question time we <strong>retrieve</strong> a handful of relevant passages and put them in the prompt, and the model <strong>generates</strong> an answer from them.</p>
+    <p>That makes the answer only as good as two things: whether we found the right pages (<em>retrieval</em>), and whether the model stuck to them (<em>generation</em>). Almost every decision in this guide is about one of those two halves, and every one was checked with a measurement.</p>
+    <p>For a company, "probably right" isn't enough. People need to check an answer before they act on it. That is why Provenance <strong>cites a source for every sentence</strong>, and why a sentence without a citation is deleted rather than shown.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:0">The parts, in plain words</h3>
+    <div class="scroll"><table>
+      <tr><th>Part</th><th>What it does</th></tr>
+      <tr><td>Chunker</td><td>Cuts documents into passages small enough to search and quote.</td></tr>
+      <tr><td>Embedding model</td><td>Turns text into a list of numbers that captures its meaning (OpenAI <code>text-embedding-3-large</code>).</td></tr>
+      <tr><td>Vector database</td><td>Stores those numbers and finds the nearest ones fast (Qdrant).</td></tr>
+      <tr><td>Keyword index</td><td>Finds passages that share rare words with the question (BM25).</td></tr>
+      <tr><td>Reranker</td><td>Reads the question next to each candidate and re-orders them (Cohere Rerank 4.0 Pro).</td></tr>
+      <tr><td>Generator</td><td>Writes the answer with citations (Claude Opus 5.5).</td></tr>
+      <tr><td>Evals</td><td>Exams that score every change, so decisions rest on numbers, not hunches.</td></tr>
+    </table></div>
+    <p style="font-size:15px;color:var(--muted)">The data is EnterpriseRAG-Bench: a made-up company with 512,000 documents across 9 tools, and 500 questions with known answers and known source documents.</p>
+  </div>
+</div></section>
+
+<section class="band alt" id="data"><div class="wrap two">
+  <div>
+    <h2>Look at what's on the shelves before you organise the library</h2>
+    <div class="analogy"><b>Think of it like</b><p>If you're asked to organise a library, you'd walk the shelves first: which books are thick, which are thin, which ones people actually borrow. Engineers skip this step surprisingly often.</p></div>
+    <p>The first thing we did was measure. Two facts changed several later decisions:</p>
+    <p><strong>1. The questions don't follow the volume.</strong> Slack is over half of all documents but the source of only about one answer in six. Confluence and Jira are tiny but hold over 40% of the answers. A search that simply mirrors what's common would drown in Slack chatter.</p>
+    <p><strong>2. Documents are records, not essays.</strong> Each one is a JSON record with a text body plus metadata: title, customer, status, people, dates. Many questions hinge on that metadata ("the ticket for LexiHealth"). So we render every record as a header plus a body, and keep the metadata searchable:</p>
+<pre>[jira] SUP-76618 — High P95 tail latency after enabling new quantization profile
+customer_company: LexiHealth | status: In Progress | priority: P1 | created_at: 2026-03-13
+---
+&lt;body text&gt;</pre>
+  </div>
+  <figure>
+    <h3 style="margin-top:0">Share of documents vs share of answers</h3>
+    <div class="rows pair" id="shareRows"></div>
+    <div class="key"><span><i style="background:#fff"></i>share of all documents</span><span><i style="background:var(--sky)"></i>share of answers' source documents</span></div>
+    <figcaption>Slack is 56% of documents but about 16% of answer sources; Confluence and Jira together are about 2% of documents and about 43% of answer sources.</figcaption>
+    <div class="dt"><div><span>Decision</span>Render each record as "header + body" and index the header too.</div><div class="cost"><span>Trade-off</span>About 80 extra tokens on every chunk, and more to embed.</div></div>
+    <p class="lesson">Lesson: measure the data first. It's cheap and it changes the design.</p>
+  </figure>
+</div></section>
+
+<section class="band" id="dev"><div class="wrap two">
+  <div>
+    <h2>Practise on a hard mini-exam, not the whole library</h2>
+    <div class="analogy"><b>Think of it like</b><p>Before a big exam you take practice tests. A practice test of random easy questions would flatter you. A good one keeps the trick answers in, the ones that look right but aren't.</p></div>
+    <p>Indexing all 512,000 documents means about 2 million chunks and 842 million tokens to embed: about <strong>$109</strong> (or $55 in batch mode) and hours of waiting. We needed to re-index dozens of times while trying settings.</p>
+    <p>So we built a <strong>development corpus</strong>: every document that answers a question, plus its 50 closest look-alikes from the full corpus (found with keyword search: these are the "hard negatives", the trick answers), plus a random sample for background noise. That's about 10% of the cost.</p>
+    <div class="dt"><div><span>Decision</span>Iterate on a 47,599-document dev corpus (195,363 chunks).</div><div class="cost"><span>Trade-off</span>Scores here are optimistic. Headline numbers must come from the full corpus, which is still to be run.</div></div>
+    <p class="lesson">Lesson: a random sample makes search look easy. Keep the confusing neighbours.</p>
+  </div>
+  <figure>
+    <h3 style="margin-top:0">What's in the practice corpus</h3>
+    <div class="stack" role="img" aria-label="Dev corpus: 722 gold documents, 21,877 hard negatives, 25,000 random documents">
+      <div style="flex:722;background:var(--pink)" title="gold"></div>
+      <div style="flex:21877;background:var(--sky)">hard negatives 21,877</div>
+      <div style="flex:25000;background:#fff">random 25,000</div>
+    </div>
+    <div class="key"><span><i style="background:var(--pink)"></i>722 documents that answer a question</span><span><i style="background:var(--sky)"></i>look-alikes from the full corpus</span><span><i style="background:#fff"></i>random background</span></div>
+    <figcaption>The answers are a sliver. The look-alikes are what make it a fair test.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="chunks"><div class="wrap two">
+  <div>
+    <h2>Chunking: cut each book into labelled index cards</h2>
+    <div class="analogy"><b>Think of it like</b><p>You can't hand someone a whole book and say "the answer's in here somewhere". You give them index cards, each holding one idea. And every card needs a label saying which book and page it came from, or a card from the middle of a long email thread is an orphan nobody can place.</p></div>
+    <p>A <strong>chunk</strong> is one passage we search and quote. Too big and one chunk blurs many topics together; too small and it loses context. We tried four options:</p>
+    <ul>
+      <li><strong>Fixed windows</strong> of N tokens: simple, but they cut messages and sentences in half.</li>
+      <li><strong>Structure-aware</strong> (chosen): split on headings, then paragraphs, then message boundaries, then sentences, packing whole pieces up to a budget. About 15% overlap, carried as whole messages, never half sentences.</li>
+      <li><strong>Semantic chunking</strong> and <strong>LLM-written context per chunk</strong>: promising, but they need an embedding or an LLM call for every sentence or chunk. At 2 million chunks that's real money for small, uncertain gains.</li>
+    </ul>
+    <p>A fair comparison held the <em>amount of text</em> given to the model fixed (about 5,000 tokens), because ten whole documents are four times more text than ten small chunks, and more text always "finds more".</p>
+    <h3>The header twist</h3>
+    <p>Each chunk carries its document's header (the card label). Measured on retrieval alone, chunks <em>without</em> the header did slightly better (0.845 vs 0.837): repeating the same metadata on every card made the cards look alike. But questions about conflicting versions got <strong>worse</strong> without it (0.950 → 0.900), because dates live in the header. Tested end to end, the header stayed.</p>
+    <div class="dt"><div><span>Decision</span>512 tokens, structure-aware, header on every chunk.</div><div class="cost"><span>Trade-off</span>19% more chunks to embed and store than without headers.</div></div>
+  </div>
+  <figure>
+    <div class="scroll"><svg class="static" viewBox="0 0 600 330" role="img" aria-label="A long document is split along its natural boundaries into three chunks; each chunk carries the document's header strip.">
+      <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8fd3ff"/></marker></defs>
+      <rect x="20" y="30" width="200" height="270" rx="10" fill="#0a2a4a" stroke="#8fd3ff" stroke-opacity=".5"/>
+      <rect x="20" y="30" width="200" height="40" rx="10" fill="#ff5c8a"/>
+      <text x="34" y="55" fill="#2b0010" font-size="14" font-weight="700">[gmail] latency spike</text>
+      <g fill="#c3d6e8" opacity=".75"><rect x="36" y="88" width="160" height="7" rx="3"/><rect x="36" y="102" width="140" height="7" rx="3"/><rect x="36" y="116" width="152" height="7" rx="3"/></g>
+      <line x1="30" y1="140" x2="210" y2="140" stroke="#8fd3ff" stroke-dasharray="4 4"/>
+      <g fill="#c3d6e8" opacity=".75"><rect x="36" y="156" width="150" height="7" rx="3"/><rect x="36" y="170" width="164" height="7" rx="3"/><rect x="36" y="184" width="120" height="7" rx="3"/></g>
+      <line x1="30" y1="208" x2="210" y2="208" stroke="#8fd3ff" stroke-dasharray="4 4"/>
+      <g fill="#c3d6e8" opacity=".75"><rect x="36" y="224" width="158" height="7" rx="3"/><rect x="36" y="238" width="130" height="7" rx="3"/><rect x="36" y="252" width="146" height="7" rx="3"/></g>
+      <text x="120" y="322" fill="#c3d6e8" font-size="13" text-anchor="middle">one document, split at message breaks</text>
+      <path d="M232 165 L318 165" stroke="#8fd3ff" stroke-width="2" marker-end="url(#ar1)"/>
+      <g id="card">
+        <rect x="0" y="0" width="240" height="78" rx="9" fill="#143c66" stroke="#8fd3ff" stroke-opacity=".5"/>
+        <rect x="0" y="0" width="240" height="24" rx="9" fill="#ff5c8a"/>
+        <text x="12" y="17" fill="#2b0010" font-size="13" font-weight="700">header: gmail · 2026-08-28</text>
+        <rect x="14" y="38" width="200" height="7" rx="3" fill="#c3d6e8" opacity=".75"/><rect x="14" y="54" width="170" height="7" rx="3" fill="#c3d6e8" opacity=".75"/>
+      </g>
+      <use href="#card" x="340" y="20"/><use href="#card" x="340" y="122"/><use href="#card" x="340" y="224"/>
+      <text x="460" y="322" fill="#c3d6e8" font-size="13" text-anchor="middle">three chunks, each with the label</text>
+    </svg></div>
+    <figcaption>Every chunk repeats its document's header, so a passage from the middle of a thread still says which thread, customer and date it belongs to.</figcaption>
+    <h3>Chunk size, same amount of text for the model</h3>
+    <div class="rows" id="chunkRows"></div>
+    <figcaption>recall@10 = share of the right documents found. The axis starts at 0.75 so the differences are visible; they're small, and 512 is best.</figcaption>
+    <p class="lesson">Lesson: compare options at equal cost (here, equal prompt size), or the bigger option wins by default.</p>
+  </figure>
+</div></section>
+
+<section class="band" id="embed"><div class="wrap two">
+  <div>
+    <h2>Embeddings put every passage on a map of meaning</h2>
+    <div class="analogy"><b>Think of it like</b><p>An embedding is a set of map coordinates for a piece of text. Passages about similar things land near each other, even when they share no words: "time limit" lands next to "timebox". Searching becomes "find the passages closest to the question's pin on the map".</p></div>
+    <p>We used OpenAI's <code>text-embedding-3-large</code>. Each passage becomes a list of numbers, the vector. The number of <strong>dimensions</strong> is like a photo's resolution: more detail, but more memory and slower to compare.</p>
+    <p>This model was trained like a set of <strong>Russian nesting dolls</strong> ("Matryoshka" training): the first 256 numbers are a complete, smaller version of the full 3,072. So we embedded once at full size and tested smaller sizes by truncating, at a third of the cost of embedding three times.</p>
+    <div class="scroll"><table>
+      <tr><th class="n">Dimensions</th><th class="n">Meaning search alone</th><th class="n">Whole system</th><th class="n">Search P95</th><th class="n">Raw size at 2M chunks</th></tr>
+      <tr><td class="n">256</td><td class="n">0.486</td><td class="n">0.829</td><td class="n">37 ms</td><td class="n">2 GB</td></tr>
+      <tr class="pick"><td class="n">1024 ✓</td><td class="n">0.547</td><td class="n">0.837</td><td class="n">34 ms</td><td class="n">8 GB</td></tr>
+      <tr><td class="n">3072</td><td class="n">0.573</td><td class="n">0.831</td><td class="n">104 ms</td><td class="n">24 GB</td></tr>
+    </table></div>
+    <p>Bigger vectors helped meaning search alone, but the <em>whole system</em> barely moved, because keyword search and the reranker make up the difference. 3,072 tripled search time.</p>
+    <div class="dt"><div><span>Decision</span>1,024 dimensions; 256 is the fallback if memory gets tight (−0.8 points for 4× less memory).</div><div class="cost"><span>Gotcha we hit</span>Caching query embeddings hid OpenAI's ~200 ms round trip in every eval after the first. Hybrid search looked faster than one of its own parts, which is impossible. Query caching is now off.</div></div>
+    <p class="lesson">Lesson: judge a component by what it does to the whole system, not on its own.</p>
+  </div>
+  <figure>
+    <div class="scroll"><svg class="static" viewBox="0 0 560 400" role="img" aria-label="A map of meaning: passages cluster by topic; the question 'time limit' sits next to a passage about 'timebox' even though they share no words.">
+      <rect x="0" y="0" width="560" height="400" rx="14" fill="#0a2a4a"/>
+      <g stroke="#8fd3ff" stroke-opacity=".08"><path d="M0 80H560M0 160H560M0 240H560M0 320H560M112 0V400M224 0V400M336 0V400M448 0V400"/></g>
+      <ellipse cx="150" cy="120" rx="110" ry="70" fill="#8fd3ff" fill-opacity=".08"/>
+      <ellipse cx="410" cy="110" rx="105" ry="68" fill="#ffffff" fill-opacity=".06"/>
+      <ellipse cx="330" cy="290" rx="150" ry="80" fill="#ff5c8a" fill-opacity=".08"/>
+      <text x="70" y="62" fill="#8fd3ff" font-size="14" font-weight="600">billing and pricing</text>
+      <text x="350" y="52" fill="#ffffff" font-size="14" font-weight="600">GPU incidents</text>
+      <text x="215" y="378" fill="#ff8fb0" font-size="14" font-weight="600">deadlines and limits</text>
+      <g fill="#8fd3ff"><circle cx="110" cy="110" r="6"/><circle cx="160" cy="140" r="6"/><circle cx="190" cy="100" r="6"/><circle cx="130" cy="160" r="6"/></g>
+      <g fill="#ffffff"><circle cx="380" cy="100" r="6"/><circle cx="430" cy="130" r="6"/><circle cx="450" cy="90" r="6"/></g>
+      <g fill="#ff5c8a"><circle cx="270" cy="300" r="6"/><circle cx="390" cy="320" r="6"/><circle cx="420" cy="270" r="6"/></g>
+      <circle cx="320" cy="262" r="8" fill="#ff5c8a" stroke="#fff" stroke-width="2"/>
+      <text x="334" y="252" fill="#fff" font-size="14">PR: "timebox the run"</text>
+      <path d="M262 236 l0 -22 a12 12 0 1 1 0.1 0z" fill="#fff"/>
+      <circle cx="262" cy="214" r="4.5" fill="#0a2a4a"/>
+      <text x="150" y="222" fill="#fff" font-size="14" font-weight="700">Q: "time limit"?</text>
+      <line x1="266" y1="240" x2="314" y2="258" stroke="#fff" stroke-dasharray="3 3"/>
+      <text x="40" y="250" fill="#c3d6e8" font-size="13">close on the map,</text>
+      <text x="40" y="268" fill="#c3d6e8" font-size="13">no words in common</text>
+    </svg></div>
+    <figcaption>Meaning search finds the "timebox" pull request for a question about a "time limit". Keyword search missed it entirely: it wasn't in BM25's top 50.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="vdb"><div class="wrap two">
+  <div>
+    <h2>A vector database finds the nearest pins without checking every one</h2>
+    <div class="analogy"><b>Think of it like</b><p>To find someone who knows about X, you don't phone everyone in the city. You ask a friend who knows a lot of people, who points you to someone closer, and so on. That's HNSW, the index inside Qdrant: a web of "who's near whom" that gets you close in a few hops.</p></div>
+    <p>Checking the question against all 195,363 vectors would be exact but slow at scale. An approximate index trades a tiny bit of accuracy for speed. The knob <code>ef</code> is <strong>how many leads you follow</strong> at each hop: more leads, more accurate, a little slower.</p>
+    <p><strong>Quantization</strong> is like carrying thumbnails instead of full photos: we keep a compressed copy of each vector in memory (int8, 4× smaller) and the originals on disk. The thumbnails narrow the field; then the finalists are re-checked against the originals ("rescoring").</p>
+    <div class="dt"><div><span>Decision</span>HNSW <code>m=16</code>, <code>ef=128</code>, int8 thumbnails in RAM, rescore with originals. Keyword (BM25) vectors live in the same collection, so one query does both searches.</div><div class="cost"><span>Trade-off</span>Approximate search misses 1.5% of the true nearest neighbours. It's not where quality is lost, so no need to pay for more.</div></div>
+    <p class="lesson">Lesson: measure the index against exact search before tuning it. Ours was already 98.5% right.</p>
+  </div>
+  <figure>
+    <h3 style="margin-top:0">How many leads to follow (<code>ef</code>)</h3>
+    <div class="rows" id="efRows"></div>
+    <figcaption>Share of the true 50 nearest neighbours that approximate search returns. The axis starts at 0.90. All four settings take about the same time (a 1.4 ms spread at P95), so 128 is a free win. With thumbnails plus rescoring, <code>ef=32</code> even beat plain search (0.957 vs 0.906).</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="hybrid"><div class="wrap two">
+  <div>
+    <h2>Hybrid search: two librarians, one list</h2>
+    <div class="analogy"><b>Think of it like</b><p>One librarian is a stickler for exact words: give them "SUP-76618" or "LexiHealth" and they find it instantly, but they're lost if you paraphrase. The other understands what you mean but can confuse two similar-sounding reports. You ask both, then merge their lists.</p></div>
+    <p><strong>BM25</strong> (keyword search) scores passages by shared words, weighting rare words heavily. <strong>Dense</strong> search uses the embedding map. Each returns a ranked list, and <strong>RRF</strong> (reciprocal rank fusion) merges them by position: a passage near the top of either list rises to the top. It ignores the raw scores, which are on different scales, so it's hard to break.</p>
+    <p>The surprise: <strong>meaning search alone was worse than keywords here</strong> (0.547 vs 0.698). This company's documents are full of near-duplicates: five threads about the same incident with different dates. Embeddings find the topic; keywords find the one rare word that separates the right document from its neighbours.</p>
+    <div class="dt"><div><span>Decision</span>Hybrid: BM25 + dense, fused with RRF. It tied with the alternative (DBSF), and RRF assumes less.</div><div class="cost"><span>Trade-off</span>Two searches and an embedding API call per question (~215 ms). If OpenAI is down, keyword + rerank still works.</div></div>
+    <p class="lesson">Lesson: "semantic search" is not automatically better. On jargon-heavy data, keywords are strong.</p>
+  </div>
+  <figure>
+    <div class="scroll"><svg class="static" viewBox="0 0 600 360" role="img" aria-label="Reciprocal rank fusion: a keyword list and a meaning list are merged by rank; document C is high in both and ends up first.">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8fd3ff"/></marker></defs>
+      <text x="80" y="28" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">Keyword list</text>
+      <text x="80" y="226" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">Meaning list</text>
+      <text x="470" y="98" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">Fused list</text>
+      <g font-size="14">
+        <rect x="20" y="40" width="120" height="30" rx="7" fill="#143c66"/><text x="34" y="60" fill="#fff">1  Doc A</text>
+        <rect x="20" y="76" width="120" height="30" rx="7" fill="#ff5c8a"/><text x="34" y="96" fill="#2b0010" font-weight="700">2  Doc C</text>
+        <rect x="20" y="112" width="120" height="30" rx="7" fill="#143c66"/><text x="34" y="132" fill="#fff">3  Doc D</text>
+        <rect x="20" y="238" width="120" height="30" rx="7" fill="#ff5c8a"/><text x="34" y="258" fill="#2b0010" font-weight="700">1  Doc C</text>
+        <rect x="20" y="274" width="120" height="30" rx="7" fill="#143c66"/><text x="34" y="294" fill="#fff">2  Doc B</text>
+        <rect x="20" y="310" width="120" height="30" rx="7" fill="#143c66"/><text x="34" y="330" fill="#fff">3  Doc A</text>
+        <rect x="400" y="110" width="140" height="30" rx="7" fill="#ff5c8a"/><text x="414" y="130" fill="#2b0010" font-weight="700">1  Doc C</text>
+        <rect x="400" y="146" width="140" height="30" rx="7" fill="#143c66"/><text x="414" y="166" fill="#fff">2  Doc A</text>
+        <rect x="400" y="182" width="140" height="30" rx="7" fill="#143c66"/><text x="414" y="202" fill="#fff">3  Doc B</text>
+        <rect x="400" y="218" width="140" height="30" rx="7" fill="#143c66"/><text x="414" y="238" fill="#fff">4  Doc D</text>
+      </g>
+      <path d="M150 90 C260 90 290 125 392 125" stroke="#8fd3ff" stroke-width="2" fill="none" marker-end="url(#ar2)"/>
+      <path d="M150 252 C260 252 290 130 392 128" stroke="#8fd3ff" stroke-width="2" fill="none" marker-end="url(#ar2)"/>
+      <rect x="190" y="160" width="190" height="56" rx="10" fill="#0a2a4a" stroke="#8fd3ff" stroke-opacity=".4"/>
+      <text x="285" y="183" fill="#fff" font-size="14" text-anchor="middle">score = sum of 1 / (60 + rank)</text>
+      <text x="285" y="204" fill="#c3d6e8" font-size="13" text-anchor="middle">rank counts, raw score doesn't</text>
+    </svg></div>
+    <figcaption>Doc C is second in one list and first in the other, so it wins the fused list. Raw scores (BM25 points vs cosine similarity) never have to be compared.</figcaption>
+    <h3>How each search does alone (all 470 questions)</h3>
+    <div class="rows" id="modeRows"></div>
+    <figcaption>recall@10. The reranker (next section) adds the biggest jump.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="rerank"><div class="wrap two">
+  <div>
+    <h2>The reranker is the careful reader, and it needed more to read</h2>
+    <div class="analogy"><b>Think of it like</b><p>Auditions. A fast first round screens thousands of applicants on their headshots: that's search, which judges the question and each passage separately. Then the judges watch each finalist perform, with the brief in hand: that's the reranker, which reads the question and the passage <em>together</em>.</p></div>
+    <p>Search models ("bi-encoders") turn the question and each passage into vectors <em>independently</em>, which is what makes them fast. A <strong>cross-encoder</strong> reranker reads each (question, passage) pair jointly, so it notices qualifiers like "the <em>EU</em> incident" or "the <em>current</em> limit". It's too slow for 195,000 passages but fine for a couple of hundred.</p>
+    <p>The reranker carried the biggest single gain in the project: keyword search went from <strong>0.698 to 0.819</strong> with it.</p>
+    <h3>The setting nobody tested</h3>
+    <p>For weeks the reranker saw the top <strong>50</strong> candidates. That was a default, never measured. While chasing a missing document (section 12), we found it ranked 36th among <em>documents</em> in the first round, deeper than the 50 <em>chunks</em> passed on, and the reranker put it #2 once it could see it. Raising the depth to <strong>200</strong> lifted recall across every question type.</p>
+    <div class="dt"><div><span>Decision</span>Rerank the top 200 candidates (was 50), keep the best 10 chunks.</div><div class="cost"><span>Trade-off</span>+0.3 s per question, and at least double the reranking bill (Cohere bills per 100 documents).</div></div>
+    <p class="lesson">Lesson: list your defaults and sweep the ones that limit what later stages can see.</p>
+  </div>
+  <figure>
+    <h3 style="margin-top:0">From the whole library to ten cards</h3>
+    <div class="funnel">
+      <div class="fstep" style="width:100%"><b>195,363 chunks</b><span>the dev library</span></div>
+      <div class="fstep" style="width:78%"><b>~200 candidates</b><span>keyword + meaning search, fused (≈30 ms)</span></div>
+      <div class="fstep" style="width:56%"><b>+ up to 60 related</b><span>title hop: keyword search on the top 3 titles (≈28 ms)</span></div>
+      <div class="fstep" style="width:38%;border-color:var(--sky)"><b>10 chunks</b><span>reranker reads each pair (≈0.8 s)</span></div>
+    </div>
+    <h3>Rerank depth 50 → 200, all 470 questions</h3>
+    <div class="rows" id="depthRows"></div>
+    <figcaption>recall@10. Semantic questions gained the most: their right answer is often ranked too low by both searches to survive a cut at 50.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="cap"><div class="wrap two">
+  <div>
+    <h2>Don't let one document take every seat at the table</h2>
+    <div class="analogy"><b>Think of it like</b><p>Seating ten guests at a dinner: if one big family takes all ten chairs, nobody else gets heard. But a rule of "one chair per family" splits up couples who need to sit together.</p></div>
+    <p>In the first test, all top-5 chunks for one question came from a single long Jira ticket. Questions that need facts from several documents starve when one document fills the context. So we cap how many chunks each document may contribute.</p>
+    <p>Retrieval metrics said a cap of <strong>1</strong> was best: more different documents found (0.880 vs 0.863). But end-to-end answers got <strong>worse</strong>. Questions whose answer spans two sections of one document lost the second section: those went from 88% to 25% fully correct.</p>
+    <div class="dt"><div><span>Decision</span>At most 3 chunks per document.</div><div class="cost"><span>Trade-off</span>Slightly fewer distinct documents in the context.</div></div>
+    <p class="lesson">Lesson: a retrieval metric can point the wrong way. Decide on the final answers, not the middle step.</p>
+  </div>
+  <figure>
+    <h3 style="margin-top:0">Cap 1 vs cap 3 (100 questions, end to end)</h3>
+    <div class="scroll"><table>
+      <tr><th>Measure</th><th class="n">Cap 1</th><th class="n">Cap 3 ✓</th></tr>
+      <tr><td>Right documents found (recall@10)</td><td class="n" style="color:var(--green)">0.880</td><td class="n">0.863</td></tr>
+      <tr><td>Answer facts covered (fact recall)</td><td class="n" style="color:var(--pink)">0.740</td><td class="n">0.796</td></tr>
+      <tr><td>Within-one-document questions fully correct</td><td class="n" style="color:var(--pink)">25%</td><td class="n">88%</td></tr>
+    </table></div>
+    <figcaption>Better on the middle step, worse where it counts.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="cite"><div class="wrap two">
+  <div>
+    <h2>Citations are enforced, not requested</h2>
+    <div class="analogy"><b>Think of it like</b><p>A writer who must footnote every sentence, and an editor with a red pen who strikes any sentence without a footnote before it goes to print. If nothing survives the pen, the answer is "I couldn't find that", never a guess.</p></div>
+    <p>Asking a model to "please cite your sources" doesn't guarantee anything. We use three layers:</p>
+    <ol class="layers">
+      <li><strong>Verified pointers.</strong> Each retrieved chunk goes to Claude as a document with citations turned on. Citations come back as structured pointers to the exact quoted text in a document we supplied, so the model can't cite something we never gave it.</li>
+      <li><strong>Coverage check (our code).</strong> Split the answer into sentences; every factual sentence must carry a citation. A sentence that only restates quoted evidence is allowed.</li>
+      <li><strong>Drop or abstain.</strong> Uncited sentences are deleted. If nothing cited remains, the answer is "not found".</li>
+    </ol>
+    <h3>The rewrite that wasn't worth the wait</h3>
+    <p>At first, a failed check sent the answer back to Claude for a rewrite. It's like returning an essay for revision: the reader waits twice. On 100 questions it changed nothing measurable in quality but nearly doubled the worst-case wait. Now we just drop the uncited sentence.</p>
+    <div class="scroll"><table>
+      <tr><th></th><th class="n">With rewrite</th><th class="n">Drop instead ✓</th></tr>
+      <tr><td>Answer facts covered</td><td class="n">0.796</td><td class="n">0.807</td></tr>
+      <tr><td>P95 latency</td><td class="n">13.5 s</td><td class="n">9.8 s</td></tr>
+      <tr><td>P99 latency</td><td class="n">25.3 s</td><td class="n">13.3 s</td></tr>
+      <tr><td>Output tokens</td><td class="n">691</td><td class="n">459</td></tr>
+    </table></div>
+    <p>One bug worth knowing: the first checker judged whole text blocks and flagged 61% of answers, because Claude mixes uncited framing ("The review found that") with cited spans. Checking per sentence cut that to 34% with no quality loss.</p>
+  </div>
+  <figure>
+    <div class="mock" role="img" aria-label="An example answer: two sentences with citation numbers are kept, one sentence without a citation is struck out.">
+      <div class="q">Q: Was the degraded GPU node an OOM or driver stalls?</div>
+      It was intermittent driver/kernel launch stalls, not an OOM.<sup>[1]</sup> The updated root cause says one GPU instance entered a degraded driver state.<sup>[1]</sup> <span class="drop">This is a common failure on older drivers.</span><span class="note">no citation: removed</span> The customer first reported it as a latency spike with 5xx errors.<sup>[2]</sup>
+      <ol><li>Jira INT-9821, comment by Marcus Lin, 2026-09-01</li><li>Gmail: "Re: Critical: inference latency spike…", 2026-08-28</li></ol>
+    </div>
+    <figcaption>What the editor does. The struck sentence may even be true, but nothing we retrieved says it, so the reader never sees it. (Illustrative answer, built from real sources in the corpus.)</figcaption>
+    <div class="dt"><div><span>Decision</span>Native citations + per-sentence check + drop, no rewrite turn.</div><div class="cost"><span>Trade-off</span>About 0.5 sentences dropped per answer. Section 12 shows when that hurt.</div></div>
+    <p class="lesson">Lesson: a guarantee lives in code you control, not in a prompt.</p>
+  </figure>
+</div></section>
+
+<section class="band" id="evals"><div class="wrap two">
+  <div>
+    <h2>Evals are the exam board, and exams have noise</h2>
+    <div class="analogy"><b>Think of it like</b><p>Every change sits the same exam: the same seeded questions, graded the same way. A change ships only if it scores better than the noise, the way you'd only believe a coin is unfair after many more than ten flips.</p></div>
+    <div class="metrics">
+      <div class="metric"><b>Context recall</b><p>Did we bring every book the answer needs? <em>Share of the right documents in the 10 chunks.</em></p></div>
+      <div class="metric"><b>Context precision</b><p>How much of the bag is junk? <em>Rewards putting right documents near the top.</em></p></div>
+      <div class="metric"><b>Factuality</b><p>Claude, as a judge, checks each known answer fact: supported, missing or contradicted. <em>Gives fact recall, "fully correct" and contradiction rate.</em></p></div>
+      <div class="metric"><b>Latency P50 / P95 / P99</b><p>Your commute on a typical day, a bad day, and the worst day in a hundred.</p></div>
+    </div>
+    <h3>How big a difference is real?</h3>
+    <p>We ran the same setup twice by accident (a threshold that never triggered). The two runs differed by <strong>4 points</strong> in "fully correct" on 100 questions. That is the noise floor. On the 20 conflicting-info questions, one question is <strong>5 points</strong>, so most swings there are coin flips.</p>
+    <p>Two habits helped: <strong>count flips</strong> (seven questions got worse and none got better is a pattern; 8 up and 10 down is noise), and prefer <strong>fact recall</strong>, which averages over many facts and moves less at random.</p>
+    <p class="lesson">Lesson: before trusting a difference, know how much the score moves when nothing changes.</p>
+  </div>
+  <figure>
+    <h3 style="margin-top:0">Reading P50, P95 and P99</h3>
+    <div class="fig" style="min-height:240px"><svg id="dots" role="img" aria-label="One hundred requests sorted by time: half finish under 5.5 seconds, 95 under 9.9 seconds, 99 under 14.8 seconds."></svg></div>
+    <figcaption>100 requests, one dot each, piled up by how long they took. The three lines are the real production values; the dots in between are illustrative. P99 is the one users remember.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="recency"><div class="wrap two">
+  <div>
+    <h2>A detective story: why answers stated outdated facts</h2>
+    <div class="analogy"><b>Think of it like</b><p>A detective with five suspects. Each clue rules one out or points somewhere new, and the culprit turns out to be someone you trusted: your own editor.</p></div>
+    <p>The benchmark plants conflicting versions of facts: a timeout that changed from 180 s to 120 s, pricing tiers that were revised. A good answer gives the current value and marks the old one as outdated. Our answers cited the right documents but sometimes stated the old value flatly. 15% of these answers were judged as contradicting the truth.</p>
+    <p>We tested a fix at every step, each time on the 20 conflict questions <em>and</em> a 100-question sample, to catch side effects.</p>
+    <h3>What it taught</h3>
+    <ul>
+      <li><strong>Log what your safety filter removes.</strong> The citation editor was silently deleting the model's correct "this one is newer" sentence.</li>
+      <li><strong>Always check the broad sample.</strong> Two fixes looked fine on the target questions and quietly hurt others.</li>
+      <li><strong>Check the evidence arrived before blaming the writer.</strong> Two "prompt problems" were documents that never reached the model.</li>
+    </ul>
+  </div>
+  <figure>
+    <ol class="tl">
+      <li class="bad"><h4>Suspect 1: chunk labels <span class="chip bad">rejected</span></h4><p>Index chunks without headers. Retrieval improved, answers didn't: conflict questions went from 75% to 60% correct.</p></li>
+      <li class="bad"><h4>Suspect 2: the model can't see dates <span class="chip bad">rejected</span></h4><p>Put each document's date in its citation title. No gain on conflicts, and 7 other questions got worse with none better: prominent dates made it bring up old versions everywhere.</p></li>
+      <li class="find"><h4>The clue: our own editor <span class="chip find">root cause</span></h4><p>We started logging dropped sentences. In 11 of 20 answers the deleted sentence was the model saying which source was newer, with no citation attached. The dates were readable all along.</p></li>
+      <li class="bad"><h4>Fix 1: "cite both documents" <span class="chip bad">not adopted</span></h4><p>Deletions fell from 11 of 20 to 2 of 20. The score didn't move beyond noise, and P95 rose about 3 s.</p></li>
+      <li class="bad"><h4>Fix 2: "trust the newest document" <span class="chip bad">not adopted</span></h4><p>Best fact recall on conflicts (0.927), but 5 other questions got worse: some questions ask about the <em>earlier</em> version on purpose.</p></li>
+      <li class="good"><h4>Fix 3: fetch both sides <span class="chip good">adopted</span></h4><p>Two persistent failures were missing one version entirely. Rerank depth 200 plus a "title hop" (a keyword search on the top results' titles finds the customer email about the same incident) got both versions in for all 20. Contradictions fell from 15% to 5%, and fact recall rose across all questions (0.807 → 0.838).</p></li>
+    </ol>
+  </figure>
+</div></section>
+
+<section class="band" id="ship"><div class="wrap two">
+  <div>
+    <h2>Shipping it: a small, private, always-warm kitchen</h2>
+    <div class="analogy"><b>Think of it like</b><p>A food truck. It opens more serving windows when a queue forms (autoscaling), keeps one grill hot so the first customer doesn't wait for it to heat up (a warm instance), keeps the cash in a safe rather than on the counter (Secret Manager), and has a bouncer who checks ID at the door (private access).</p></div>
+    <div class="scroll"><table>
+      <tr><th>Choice</th><th>Why</th></tr>
+      <tr><td>Cloud Run, 1 CPU, 1 GiB, 20 requests per instance</td><td>Each request spends ~95% of its time waiting on OpenAI, Cohere and Claude, so one small instance handles many at once. It used 239 MB of memory.</td></tr>
+      <tr><td>1 instance always warm, at most 3</td><td>Keeps cold starts out of P99; the cap limits how much API credit runaway traffic can spend.</td></tr>
+      <tr><td>Private: callers need a Google identity</td><td>Every question costs money. Checked: an unauthenticated request gets 403.</td></tr>
+      <tr><td>Keys in Secret Manager</td><td>Never in the image, the code or plain config.</td></tr>
+      <tr><td><code>.gcloudignore</code></td><td>Near miss: without it the deploy would have uploaded the <code>.env</code> keys file and many gigabytes of data.</td></tr>
+      <tr><td>Index copied, not rebuilt</td><td>Moved the vectors to Qdrant Cloud in 13 minutes for $0, instead of ~80 minutes and ~$12 to re-embed.</td></tr>
+    </table></div>
+    <p class="lesson">Lesson: the model is most of the wait. Infrastructure tuning won't fix latency; streaming or a smaller model might, and each must pass the same eval first.</p>
+  </div>
+  <figure>
+    <div class="scroll"><svg class="static" viewBox="0 0 600 330" role="img" aria-label="Deployment: a caller with a Google identity passes the access check into Cloud Run, which calls OpenAI, Qdrant Cloud, Cohere and Anthropic, and reads keys from Secret Manager.">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8fd3ff"/></marker></defs>
+      <rect x="10" y="135" width="100" height="56" rx="10" fill="#143c66" stroke="#8fd3ff" stroke-opacity=".5"/><text x="60" y="160" fill="#fff" font-size="14" text-anchor="middle" font-weight="600">Caller</text><text x="60" y="178" fill="#c3d6e8" font-size="13" text-anchor="middle">with ID token</text>
+      <rect x="150" y="135" width="86" height="56" rx="10" fill="#ff5c8a"/><text x="193" y="160" fill="#2b0010" font-size="14" text-anchor="middle" font-weight="700">IAM</text><text x="193" y="178" fill="#2b0010" font-size="13" text-anchor="middle">checks ID</text>
+      <rect x="276" y="110" width="130" height="106" rx="12" fill="#0a2a4a" stroke="#8fd3ff" stroke-width="2"/><text x="341" y="146" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">Cloud Run</text><text x="341" y="166" fill="#c3d6e8" font-size="13" text-anchor="middle">FastAPI /ask</text><text x="341" y="186" fill="#c3d6e8" font-size="13" text-anchor="middle">1 warm, max 3</text>
+      <path d="M110 163H142" stroke="#8fd3ff" stroke-width="2" marker-end="url(#ar3)"/><path d="M236 163H268" stroke="#8fd3ff" stroke-width="2" marker-end="url(#ar3)"/>
+      <g font-size="14">
+        <rect x="460" y="14" width="130" height="44" rx="9" fill="#143c66"/><text x="525" y="34" fill="#fff" text-anchor="middle">OpenAI</text><text x="525" y="50" fill="#c3d6e8" font-size="13" text-anchor="middle">embed 215 ms</text>
+        <rect x="460" y="86" width="130" height="44" rx="9" fill="#143c66"/><text x="525" y="106" fill="#fff" text-anchor="middle">Qdrant Cloud</text><text x="525" y="122" fill="#c3d6e8" font-size="13" text-anchor="middle">search 59 ms</text>
+        <rect x="460" y="158" width="130" height="44" rx="9" fill="#143c66"/><text x="525" y="178" fill="#fff" text-anchor="middle">Cohere</text><text x="525" y="194" fill="#c3d6e8" font-size="13" text-anchor="middle">rerank 814 ms</text>
+        <rect x="460" y="230" width="130" height="44" rx="9" fill="#143c66" stroke="#ff5c8a"/><text x="525" y="250" fill="#fff" text-anchor="middle">Anthropic</text><text x="525" y="266" fill="#ff8fb0" font-size="13" text-anchor="middle">answer 4.1 s</text>
+        <rect x="276" y="262" width="130" height="50" rx="9" fill="#143c66"/><text x="341" y="283" fill="#fff" text-anchor="middle">Secret Manager</text><text x="341" y="300" fill="#c3d6e8" font-size="13" text-anchor="middle">4 API keys</text>
+      </g>
+      <g stroke="#8fd3ff" stroke-width="1.5" fill="none"><path d="M406 130L452 40" marker-end="url(#ar3)"/><path d="M406 145L452 110" marker-end="url(#ar3)"/><path d="M406 175L452 180" marker-end="url(#ar3)"/><path d="M406 200L452 248" marker-end="url(#ar3)"/></g>
+      <path d="M341 254V224" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+    </svg></div>
+    <figcaption>All services run in the same region (us-central1), so network hops cost tens of milliseconds, not hundreds.</figcaption>
+    <h3>Where a typical request's time goes (production medians)</h3>
+    <div class="stack" id="latStack"></div>
+    <div class="key" id="latKey"></div>
+    <figcaption>Each stage's median: they don't add up exactly to the end-to-end median of 5.5 s. P95 is 9.9 s and P99 14.8 s. Recall in production, 0.903, matches the local eval.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="rules"><div class="wrap">
+  <h2>Ten rules of thumb from this build</h2>
+  <div class="tally" aria-live="polite"><span>Your quiz score</span><b id="tallyNum">0 of 26</b><div class="track"><div class="bar p" id="tallyBar" style="width:0%"></div></div><span id="tallyNote" style="color:var(--muted);font-size:15px">Answer the questions at the end of each section.</span></div>
+  <ol class="rules">
+    <li><b>Measure the data before designing.</b>Volume isn't where the answers are.</li>
+    <li><b>Practise on a hard sample.</b>Keep the look-alikes; random samples flatter you.</li>
+    <li><b>Compare at equal cost.</b>More prompt text always "finds more".</li>
+    <li><b>Judge parts by the whole.</b>Bigger embeddings barely moved the full system.</li>
+    <li><b>Keywords are not obsolete.</b>On jargon and IDs, BM25 beat meaning search.</li>
+    <li><b>Sweep your defaults.</b>Rerank depth 50 was a guess; 200 was +4.4 points.</li>
+    <li><b>Decide on final answers.</b>Twice, a better retrieval metric meant worse answers.</li>
+    <li><b>Enforce guarantees in code, and log what they remove.</b>Our editor deleted correct sentences unseen.</li>
+    <li><b>Know your noise floor.</b>4 points at n=100; one question is 5 points at n=20.</li>
+    <li><b>Find the slow part first.</b>The model is three quarters of the wait.</li>
+  </ol>
+</div></section>
+
+<section class="band" id="gloss"><div class="wrap two">
+  <div>
+    <h2>Glossary</h2>
+    <dl class="gloss">
+      <dt>RAG</dt><dd>Retrieval-augmented generation: find relevant text, then have a model answer from it.</dd>
+      <dt>Chunk</dt><dd>A passage of a document, the unit we search, rank and cite.</dd>
+      <dt>Token</dt><dd>A word piece; models count and bill in tokens (~¾ of a word).</dd>
+      <dt>Embedding / vector</dt><dd>A list of numbers representing a text's meaning; close vectors mean similar texts.</dd>
+      <dt>Dimensions</dt><dd>How many numbers are in each vector; more detail, more memory.</dd>
+      <dt>BM25</dt><dd>Classic keyword scoring that rewards shared rare words.</dd>
+      <dt>Dense / sparse</dt><dd>Dense: embedding vectors. Sparse: keyword vectors, mostly zeros.</dd>
+      <dt>HNSW</dt><dd>A graph index for fast approximate nearest-neighbour search.</dd>
+      <dt>Quantization</dt><dd>Storing vectors in a compressed form (here int8) to save memory.</dd>
+    </dl>
+  </div>
+  <div>
+    <h2 style="visibility:hidden" aria-hidden="true">Glossary</h2>
+    <dl class="gloss">
+      <dt>RRF</dt><dd>Reciprocal rank fusion: merges ranked lists by position.</dd>
+      <dt>Reranker</dt><dd>A cross-encoder that scores each (question, passage) pair together.</dd>
+      <dt>Recall@10</dt><dd>Share of the needed documents found in the top 10 chunks.</dd>
+      <dt>Precision</dt><dd>How much of what we retrieved was actually needed.</dd>
+      <dt>Fact recall</dt><dd>Share of known answer facts the answer includes.</dd>
+      <dt>P50 / P95 / P99</dt><dd>The time under which 50%, 95% and 99% of requests finish.</dd>
+      <dt>Hard negative</dt><dd>A wrong document that looks very like the right one.</dd>
+      <dt>Abstain</dt><dd>Answer "not found" instead of guessing.</dd>
+      <dt>Noise floor</dt><dd>How much a score moves when nothing changed.</dd>
+    </dl>
+  </div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">
+  <p class="foot">Every number here comes from the project's write-ups, <a href="https://github.com/vijaybhorems/provenance/blob/main/docs/DECISIONS.md">docs/DECISIONS.md</a> and <a href="https://github.com/vijaybhorems/provenance/blob/main/docs/RESULTS.md">docs/RESULTS.md</a>, which summarise the eval run reports. Dev-corpus numbers are optimistic until the full-corpus run.</p>
+  <p class="foot">Want to see where each decision lives in the code? Read the companion <a href="../architecture/">Architecture and Code Walkthrough</a>.</p>
+  <p class="foot">Source: <a href="https://github.com/vijaybhorems/provenance">github.com/vijaybhorems/provenance</a> · <a href="../">All Provenance guides</a></p>
+</div></footer>
+
+<script>
+{
+  const SKY = '#8fd3ff', PINK = '#ff5c8a', INK = '#ffffff', MUTED = '#c3d6e8', BOX = '#143c66', BOX2 = '#0a2a4a';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // simple bar rows: [label, value, colour class], scaled from lo to hi
+  const rows = (id, data, lo, hi, fmt) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = data.map(([l, v, c]) => {
+      const w = Math.max(2, (v - lo) / (hi - lo) * 100);
+      return `<div class="row"><span class="lab">${esc(l)}</span><div class="track"><div class="bar ${c || ''}" style="width:${w}%"></div></div><span class="val">${fmt(v)}</span></div>`;
+    }).join('');
+  };
+  const f3 = v => v.toFixed(3);
+  rows('chunkRows', [['256 tokens', .809], ['512 tokens ✓', .819, 'p'], ['1,024 tokens', .808], ['Whole document', .778]], .75, .83, f3);
+  rows('efRows', [['ef = 32', .957], ['ef = 64', .978], ['ef = 128 ✓', .985, 'p'], ['ef = 256', .996]], .90, 1, f3);
+  rows('modeRows', [['Meaning only', .547], ['Keywords only', .698], ['Keywords + rerank', .819], ['Hybrid + rerank', .837, 'p']], 0, 1, f3);
+
+  // paired rows for data shares
+  const share = document.getElementById('shareRows');
+  if (share) {
+    const d = [['Slack', 56, 16], ['Confluence + Jira', 2, 43], ['Other 6 tools', 42, 41]];
+    share.innerHTML = d.map(([l, a, b]) => `
+      <div class="row"><span class="lab">${esc(l)}</span><div class="track"><div class="bar w" style="width:${a}%"></div></div><span class="val">${a}%</span></div>
+      <div class="row" style="margin-top:-6px"><span class="lab"></span><div class="track"><div class="bar" style="width:${b}%"></div></div><span class="val">${b}%</span></div>`).join('');
+  }
+
+  // depth comparison: pairs per question type
+  const depth = document.getElementById('depthRows');
+  if (depth) {
+    const d = [['All questions', .837, .887], ['Semantic', .672, .816], ['Completeness', .604, .627], ['Conflicting info', .950, .975]];
+    depth.innerHTML = d.map(([l, a, b]) => `
+      <div class="row"><span class="lab">${esc(l)}</span><div class="track"><div class="bar w" style="width:${a * 100}%"></div></div><span class="val">${a.toFixed(3)}</span></div>
+      <div class="row" style="margin-top:-6px"><span class="lab"></span><div class="track"><div class="bar p" style="width:${b * 100}%"></div></div><span class="val">${b.toFixed(3)}</span></div>`).join('') +
+      `<div class="key"><span><i style="background:#fff"></i>depth 50</span><span><i style="background:var(--pink)"></i>depth 200 + title hop</span></div>`;
+  }
+
+  // latency stack (production medians, ms)
+  const lat = [['Answer (Claude)', 4087, PINK], ['Rerank', 814, SKY], ['Embed', 215, '#ffffff'], ['Network', 158, '#7ee0b0'], ['Search + hop', 87, '#c3d6e8']];
+  const tot = lat.reduce((a, b) => a + b[1], 0);
+  const st = document.getElementById('latStack'), lk = document.getElementById('latKey');
+  if (st) st.innerHTML = lat.map(([l, v, c]) => `<div style="flex:${v};background:${c}" title="${esc(l)}">${v / tot > .12 ? esc(l) : ''}</div>`).join('');
+  if (lk) lk.innerHTML = lat.map(([l, v, c]) => `<span><i style="background:${c}"></i>${esc(l)} ${v >= 1000 ? (v / 1000).toFixed(1) + ' s' : v + ' ms'}</span>`).join('');
+
+  // hero pipeline, drawn at real pixel size
+  const stations = [
+    {t: 'Your question', s: 'plain English', a: 'you walk up to the desk', ms: ''},
+    {t: 'Keyword search', s: 'BM25', a: 'the card catalogue', ms: '', par: 'top'},
+    {t: 'Meaning search', s: 'embeddings', a: 'the librarian who gets the gist', ms: '215 ms', par: 'bot'},
+    {t: 'Fuse lists', s: 'RRF + title hop', a: 'merge both shortlists', ms: '87 ms'},
+    {t: 'Rerank', s: 'top 200 → 10', a: 'the careful reader', ms: '814 ms'},
+    {t: 'Write answer', s: 'Claude + citations', a: 'writer who footnotes', ms: '4.1 s', hot: 1},
+    {t: 'Check citations', s: 'drop uncited', a: "the editor's red pen", ms: ''},
+  ];
+  const hero = document.getElementById('hero'), heroFig = document.getElementById('heroFig');
+  const wrapText = (txt, max) => {
+    const words = txt.split(' '), out = [];
+    let line = '';
+    for (const w of words) { if ((line + ' ' + w).trim().length > max && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }
+    if (line) out.push(line);
+    return out;
+  };
+  const box = (x, y, w, h, st) => {
+    const fill = st.hot ? PINK : BOX, tc = st.hot ? '#2b0010' : INK, sc = st.hot ? '#2b0010' : MUTED;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${SKY}" stroke-opacity="${st.hot ? 0 : .5}"/>
+      <text x="${x + w / 2}" y="${y + h / 2 - 3}" fill="${tc}" font-size="14" font-weight="700" text-anchor="middle">${esc(st.t)}</text>
+      <text x="${x + w / 2}" y="${y + h / 2 + 15}" fill="${sc}" font-size="13" text-anchor="middle">${esc(st.s)}</text>`;
+  };
+  const arrow = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2 - 2} ${y2}" stroke="${SKY}" stroke-width="2" fill="none" marker-end="url(#ha)"/>`;
+  const drawHero = () => {
+    if (!hero) return;
+    const W = hero.clientWidth;
+    const horiz = W >= 980;
+    const H = horiz ? 380 : 700;
+    if (heroFig.style.height !== H + 'px') heroFig.style.height = H + 'px';
+    let g = `<defs><marker id="ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="${SKY}"/></marker></defs>`;
+    if (horiz) {
+      const cols = 6, colW = W / cols, bw = Math.min(150, colW - 26), bh = 58, cy = 150;
+      const cx = i => colW * i + colW / 2;
+      const pos = [[cx(0), cy], [cx(1), cy - 62], [cx(1), cy + 62], [cx(2), cy], [cx(3), cy], [cx(4), cy], [cx(5), cy]];
+      // route lines first
+      g += arrow(pos[0][0] + bw / 2, cy, pos[1][0] - bw / 2, pos[1][1]) + arrow(pos[0][0] + bw / 2, cy, pos[2][0] - bw / 2, pos[2][1]);
+      g += arrow(pos[1][0] + bw / 2, pos[1][1], pos[3][0] - bw / 2, cy) + arrow(pos[2][0] + bw / 2, pos[2][1], pos[3][0] - bw / 2, cy);
+      for (let i = 3; i < 6; i++) g += arrow(pos[i][0] + bw / 2, cy, pos[i + 1][0] - bw / 2, cy);
+      stations.forEach((st, i) => {
+        const [x, y] = pos[i];
+        g += box(x - bw / 2, y - bh / 2, bw, bh, st);
+        if (st.ms) g += `<text x="${x}" y="${st.par === 'bot' ? y + bh / 2 + 22 : y - bh / 2 - 12}" fill="${st.hot ? PINK : SKY}" font-size="14" font-weight="700" text-anchor="middle">${esc(st.ms)}</text>`;
+      });
+      // analogy row along the bottom, one per column
+      const lab = [[0, stations[0].a], [1, 'card catalogue + the librarian who gets the gist'], [2, stations[3].a], [3, stations[4].a], [4, stations[5].a], [5, stations[6].a]];
+      lab.forEach(([c, txt]) => wrapText(txt, Math.floor(colW / 8.2)).forEach((ln, k) => {
+        g += `<text x="${cx(c)}" y="${306 + k * 18}" fill="${MUTED}" font-size="14" text-anchor="middle">${esc(ln)}</text>`;
+      }));
+      g += `<line x1="16" x2="${W - 16}" y1="278" y2="278" stroke="${SKY}" stroke-opacity=".2"/>`;
+      g += `<text x="16" y="270" fill="${SKY}" font-size="13">In the library:</text>`;
+    } else {
+      const bw = Math.min(210, W * 0.5), bh = 56, gap = 30, x0 = 4, ax = x0 + bw + 18;
+      const order = [0, 1, 2, 3, 4, 5, 6];
+      order.forEach((i, r) => {
+        const st = stations[i], y = 8 + r * (bh + gap + 6);
+        g += box(x0, y, bw, bh, st);
+        if (r < order.length - 1) g += `<path d="M${x0 + bw / 2} ${y + bh} V${y + bh + gap + 2}" stroke="${SKY}" stroke-width="2" marker-end="url(#ha)"/>`;
+        const lines = wrapText(st.a, Math.max(12, Math.floor((W - ax - 4) / 8)));
+        lines.forEach((ln, k) => g += `<text x="${ax}" y="${y + 22 + k * 18}" fill="${MUTED}" font-size="14">${esc(ln)}</text>`);
+        if (st.ms) g += `<text x="${ax}" y="${y + 22 + lines.length * 18}" fill="${st.hot ? PINK : SKY}" font-size="14" font-weight="700">${esc(st.ms)}</text>`;
+      });
+      g += `<text x="${x0 + bw + 18}" y="${8 + 1 * (bh + gap + 6) + bh + gap / 2 + 8}" fill="${SKY}" font-size="13">↕ run in parallel</text>`;
+    }
+    hero.innerHTML = g;
+  };
+  const heroRO = new ResizeObserver(drawHero);
+  if (hero) heroRO.observe(heroFig);
+
+  // percentile dot pile: illustrative shape between real P50/P95/P99 anchors
+  const dots = document.getElementById('dots');
+  const anchors = [[0, 2.6], [.25, 4.3], [.5, 5.5], [.75, 6.9], [.9, 8.6], [.95, 9.9], [.99, 14.8], [1, 16.2]];
+  const q = p => { for (let i = 1; i < anchors.length; i++) { const [p1, v1] = anchors[i], [p0, v0] = anchors[i - 1]; if (p <= p1) return v0 + (v1 - v0) * (p - p0) / (p1 - p0); } return 16.2; };
+  const vals = Array.from({length: 100}, (_, i) => q((i + .5) / 100));
+  const drawDots = () => {
+    if (!dots) return;
+    const W = dots.clientWidth, H = dots.clientHeight, ml = 16, mr = 16, base = H - 46;
+    const x = v => ml + (v - 2) / (17 - 2) * (W - ml - mr);
+    const bin = W < 520 ? 0.5 : 0.3, r = W < 520 ? 3.2 : 4, counts = {};
+    let g = '';
+    vals.forEach(v => {
+      const b = Math.round(v / bin), n = counts[b] = (counts[b] || 0) + 1;
+      const col = v > 14.8 ? PINK : v > 9.9 ? '#ff9fbb' : v > 5.5 ? SKY : INK;
+      g += `<circle cx="${x(b * bin)}" cy="${base - (n - .5) * (r * 2 + 1.5)}" r="${r}" fill="${col}"/>`;
+    });
+    g += `<line x1="${ml}" x2="${W - mr}" y1="${base + 4}" y2="${base + 4}" stroke="${SKY}" stroke-opacity=".4"/>`;
+    const ticks = W < 520 ? [3, 6, 9, 12, 15] : [2, 4, 6, 8, 10, 12, 14, 16];
+    ticks.forEach(t => g += `<text x="${x(t)}" y="${base + 24}" fill="${MUTED}" font-size="13" text-anchor="middle">${t} s</text>`);
+    [['P50 5.5 s', 5.5, INK, 22], ['P95 9.9 s', 9.9, SKY, 22], ['P99 14.8 s', 14.8, PINK, 46]].forEach(([l, v, c, y]) => {
+      g += `<line x1="${x(v)}" x2="${x(v)}" y1="${y + 6}" y2="${base + 4}" stroke="${c}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      g += `<text x="${x(v)}" y="${y}" fill="${c}" font-size="14" font-weight="700" text-anchor="${v > 13 ? 'end' : 'middle'}">${l}</text>`;
+    });
+    dots.innerHTML = g;
+  };
+  const dotsRO = new ResizeObserver(drawDots);
+  if (dots) dotsRO.observe(dots);
+}
+</script>
+<script>
+{
+  // a = index of the right option; w = why it's right
+  const QUIZ = {
+    rag: [
+      {q: 'Why does RAG fetch documents at question time instead of retraining the model on them?', o: ['Models are unable to read company documents', 'Retraining is slow and costly, and the documents change every day', 'Retrieval makes answers longer and more detailed'], a: 1, w: 'Retrieval gives the model fresh, specific pages for each question without touching the model itself.'},
+      {q: 'In Provenance, what happens to an answer sentence that carries no citation?', o: ['It is shown with a warning icon', 'The model rewrites the whole answer', 'It is deleted before the user sees it'], a: 2, w: 'Uncited sentences are removed, and if nothing cited remains the answer is "not found".'},
+    ],
+    data: [
+      {q: 'Slack is 56% of all documents. Roughly what share of the answers come from Slack?', o: ['About 56%', 'About 16%', 'About 43%'], a: 1, w: 'Answers cluster in Confluence and Jira (about 2% of documents, about 43% of answers). Volume is not where the answers are.'},
+      {q: 'Why is each record\'s metadata (customer, status, dates) kept in a searchable header?', o: ['Questions often name customers, ticket keys and dates that only the metadata contains', 'The embedding model rejects text without metadata', 'It makes every chunk shorter'], a: 0, w: 'Questions like "the ticket for LexiHealth" hinge on metadata, and keyword search needs those words to match.'},
+    ],
+    dev: [
+      {q: 'What is a "hard negative"?', o: ['A document that contains an error', 'A question with no answer in the corpus', 'A wrong document that looks very like the right one'], a: 2, w: 'Hard negatives are the trick answers. Without them a practice test makes search look easier than it is.'},
+      {q: 'Why aren\'t the dev-corpus scores the headline numbers?', o: ['They are optimistic: the full corpus has many more look-alike documents', 'They were measured with a different embedding model', 'The dev corpus has no answer documents in it'], a: 0, w: 'More neighbours means more chances to rank the wrong one first, so full-corpus scores will be lower.'},
+    ],
+    chunks: [
+      {q: 'Why were chunk sizes compared with the same amount of text given to the model?', o: ['The API only accepts one size of prompt', 'Otherwise the option that sends more text wins just because it sends more', 'Smaller chunks are always cheaper'], a: 1, w: 'Ten whole documents are about four times more text than ten 512-token chunks. Compare at equal cost.'},
+      {q: 'Retrieval scored slightly better without chunk headers. Why did the headers stay?', o: ['Questions about conflicting versions got worse without the dates in the header', 'Qdrant requires a header on every chunk', 'Headers make chunks smaller'], a: 0, w: 'Conflicting-info recall fell from 0.950 to 0.900 without headers, and end-to-end answers were worse.'},
+    ],
+    embed: [
+      {q: 'What does an embedding capture?', o: ['The exact words, in order', 'The document\'s date and author', 'Its meaning, as a point where similar texts land close together'], a: 2, w: 'That is why "time limit" lands next to "timebox" even with no words in common.'},
+      {q: 'Going from 1,024 to 3,072 dimensions, what happened to the whole system\'s recall?', o: ['A large jump', 'Almost no change, while search got about 3× slower', 'It fell sharply'], a: 1, w: 'Keyword search and the reranker make up the difference, so the extra resolution mostly costs time and memory.'},
+    ],
+    vdb: [
+      {q: 'Raising HNSW\'s ef setting means…', o: ['Following more leads at each hop: more accurate, slightly slower', 'Storing more copies of each vector', 'Using more dimensions per vector'], a: 0, w: 'ef is how many candidates the search keeps exploring. At 128 it found 98.5% of the true nearest neighbours.'},
+      {q: 'With int8 "thumbnails" in memory, why keep the full vectors on disk?', o: ['Only as a backup', 'Qdrant cannot delete vectors', 'To re-check the finalists precisely ("rescoring")'], a: 2, w: 'The thumbnails narrow the field fast, then the originals rank the finalists exactly.'},
+    ],
+    hybrid: [
+      {q: 'A question mentions ticket "SUP-76618". Which search is most likely to find it?', o: ['Meaning search (embeddings)', 'Keyword search (BM25)', 'Neither, without a reranker'], a: 1, w: 'Exact identifiers are rare words, which is exactly what BM25 rewards.'},
+      {q: 'Why does RRF merge the two lists by rank instead of by raw score?', o: ['BM25 points and cosine similarity are on different scales; ranks can be compared safely', 'Ranks are the only thing the database returns', 'Raw scores are too slow to add up'], a: 0, w: 'RRF scores each document by the sum of 1 / (60 + rank), so it never has to compare incompatible scores.'},
+    ],
+    rerank: [
+      {q: 'What makes a cross-encoder reranker more accurate than the first search?', o: ['It uses bigger embeddings', 'It searches the whole library again', 'It reads the question and each passage together'], a: 2, w: 'Reading the pair jointly lets it notice qualifiers like "the EU incident" that independent vectors blur.'},
+      {q: 'Raising rerank depth from 50 to 200 improved recall. What did it cost?', o: ['About 0.3 s per question and at least double the reranking bill', 'Worse answers on simple questions', 'Re-embedding the whole corpus'], a: 0, w: 'The reranker reads about 4× more chunks, and Cohere bills per 100 documents.'},
+    ],
+    cap: [
+      {q: 'A cap of 1 chunk per document found more distinct documents. Why was it rejected?', o: ['It was slower', 'Answers got worse: questions needing two sections of one document lost one', 'It cost more in API calls'], a: 1, w: 'Within-one-document questions fell from 88% to 25% fully correct.'},
+      {q: 'What\'s the general lesson from the cap experiment?', o: ['Always pick the best retrieval metric', 'Never limit chunks per document', 'Decide on final answer quality, not on a middle-step metric'], a: 2, w: 'Retrieval recall pointed the wrong way here, and again with the split header.'},
+    ],
+    cite: [
+      {q: 'Why isn\'t "please cite your sources" in the prompt enough?', o: ['A prompt is a request; a guarantee has to be checked in code', 'It makes answers too long', 'Claude cannot produce citations'], a: 0, w: 'Native citations plus a per-sentence check make "no uncited claim reaches the user" something the code enforces.'},
+      {q: 'Why was the rewrite ("repair") turn removed?', o: ['It made answers less accurate', 'It was too complicated to maintain', 'Quality didn\'t change, but the worst-case wait nearly doubled'], a: 2, w: 'P99 went from 25.3 s to 13.3 s after dropping uncited sentences instead of rewriting.'},
+    ],
+    evals: [
+      {q: 'Two identical runs differ by 4 points in "fully correct" (100 questions). A change scores +3. What should you conclude?', o: ['It is a real improvement', 'It is within noise, so you can\'t tell yet', 'It made things worse'], a: 1, w: 'A difference smaller than the noise floor is a coin flip. Look at fact recall or count per-question flips.'},
+      {q: 'What does "P95 latency is 9.9 s" mean?', o: ['The average request takes 9.9 s', '95% of requests take longer than 9.9 s', '95% of requests finish within 9.9 s'], a: 2, w: 'P95 is the bad-day commute: only 1 request in 20 is slower.'},
+    ],
+    recency: [
+      {q: 'What turned out to be deleting the "this source is newer" sentences?', o: ['Our own citation check, because those sentences had no citation', 'The reranker', 'The eval judge'], a: 0, w: 'Logging dropped sentences showed it happened in 11 of 20 conflict answers.'},
+      {q: 'Why was every fix also tested on the 100-question sample?', o: ['The conflict questions were too easy', 'To catch side effects on other kinds of question', 'Because it is cheaper'], a: 1, w: 'Two fixes looked fine on conflicts but made other answers worse: 7 and 5 questions lost, none gained.'},
+    ],
+    ship: [
+      {q: 'Why keep one Cloud Run instance always warm?', o: ['It is free', 'To store the vector index', 'To keep cold starts out of the worst-case latency'], a: 2, w: 'A cold start loads the container and the BM25 model; a warm instance hides that from users.'},
+      {q: 'Where does most of a request\'s time go?', o: ['Vector search', 'The model writing the answer', 'The network between services'], a: 1, w: 'Claude takes about 4.1 s of a 5.5 s median request, so infrastructure tuning can\'t fix latency much.'},
+    ],
+  };
+  const TOTAL = Object.values(QUIZ).reduce((n, qs) => n + qs.length, 0);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const KEY = 'provenance-quiz-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+
+  const tally = () => {
+    let right = 0, done = 0;
+    for (const [sec, qs] of Object.entries(QUIZ)) qs.forEach((q, i) => {
+      const v = saved[sec + ':' + i];
+      if (v !== undefined) { done++; if (v === q.a) right++; }
+    });
+    const num = document.getElementById('tallyNum'), bar = document.getElementById('tallyBar'), note = document.getElementById('tallyNote');
+    if (num) num.textContent = `${right} of ${TOTAL}`;
+    if (bar) bar.style.width = (right / TOTAL * 100) + '%';
+    if (note) note.textContent = done === 0 ? 'Answer the questions at the end of each section.' : done < TOTAL ? `${done} of ${TOTAL} answered so far.` : right === TOTAL ? 'All answered, all right.' : 'All answered. Wrong ones show the right answer and why.';
+  };
+
+  const render = (sec) => {
+    const qs = QUIZ[sec], box = document.getElementById('quiz-' + sec);
+    if (!box) return;
+    const right = qs.filter((q, i) => saved[sec + ':' + i] === q.a).length;
+    const done = qs.filter((q, i) => saved[sec + ':' + i] !== undefined).length;
+    box.innerHTML = `<div class="quiz-head"><h3>Check yourself</h3><span class="quiz-score">${done ? `${right} of ${qs.length} right` : `${qs.length} questions`}</span></div>
+      <div class="qgrid">${qs.map((q, i) => {
+        const pick = saved[sec + ':' + i], answered = pick !== undefined;
+        const opts = q.o.map((o, j) => {
+          let cls = 'opt';
+          if (answered) cls += j === q.a ? ' right' : j === pick ? ' wrong' : ' dim';
+          return `<button type="button" class="${cls}" data-s="${sec}" data-q="${i}" data-o="${j}" ${answered ? 'disabled' : ''} aria-pressed="${pick === j}">${esc(o)}</button>`;
+        }).join('');
+        const why = answered ? `<p class="why ${pick === q.a ? 'ok' : 'no'}" aria-live="polite"><b>${pick === q.a ? 'Right.' : 'Not quite.'}</b> ${esc(q.w)}</p>` : '';
+        return `<div class="qq"><p class="qt">${i + 1}. ${esc(q.q)}</p><div class="opts">${opts}</div>${why}</div>`;
+      }).join('')}</div>
+      ${done ? `<button type="button" class="qreset" data-reset="${sec}">Try these again</button>` : ''}`;
+  };
+
+  for (const sec of Object.keys(QUIZ)) {
+    const el = document.getElementById(sec);
+    if (!el) continue;
+    el.insertAdjacentHTML('beforeend', `<div class="wrap"><div class="quiz" id="quiz-${sec}" aria-label="Quiz"></div></div>`);
+    render(sec);
+  }
+  tally();
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button.opt, button.qreset');
+    if (!b) return;
+    if (b.dataset.reset) {
+      const sec = b.dataset.reset;
+      QUIZ[sec].forEach((q, i) => delete saved[sec + ':' + i]);
+      save(); render(sec); tally();
+      const first = document.querySelector(`#quiz-${sec} button.opt`);
+      if (first) first.focus();
+      return;
+    }
+    const sec = b.dataset.s, i = +b.dataset.q, o = +b.dataset.o;
+    if (saved[sec + ':' + i] !== undefined) return;
+    saved[sec + ':' + i] = o;
+    save(); render(sec); tally();
+    const fb = document.querySelector(`#quiz-${sec} .qq:nth-child(${i + 1}) .why`);
+    if (fb) fb.setAttribute('tabindex', '-1');
+  });
+}
+</script>
+</body>
+</html>
