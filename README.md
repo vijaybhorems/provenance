@@ -1,5 +1,7 @@
 # Provenance
 
+[![Provenance: every sentence cites its source; any it can't cite is deleted. Click to open the guides.](docs/assets/social-preview.png)](https://vijaybhorems.github.io/provenance/)
+
 Question answering over a simulated company's Slack, email, Jira, Confluence, Drive,
 Linear, GitHub, HubSpot and meeting transcripts. Every answer cites the documents it came
 from, and the citations are **enforced** (see [DECISIONS §7](docs/DECISIONS.md#7-enforced-citations)).
@@ -8,13 +10,13 @@ Evaluated on [EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG
 
 * **Why each choice was made:** [docs/DECISIONS.md](docs/DECISIONS.md)
 * **What the evals measured:** [docs/RESULTS.md](docs/RESULTS.md)
-* **Beginner guides (with quizzes):** [Field Guide](https://vijaybhorems.github.io/provenance/tutorial/) for the ideas and decisions, and the [Architecture and Code Walkthrough](https://vijaybhorems.github.io/provenance/architecture/) for how the code fits together. Sources in [docs/tutorial/](docs/tutorial/) and [docs/architecture/](docs/architecture/).
+* **Beginner guides (with quizzes), at [vijaybhorems.github.io/provenance](https://vijaybhorems.github.io/provenance/):** [Field Guide](https://vijaybhorems.github.io/provenance/tutorial/) for the ideas and decisions, and the [Architecture and Code Walkthrough](https://vijaybhorems.github.io/provenance/architecture/) for how the code fits together. Sources in [docs/tutorial/](docs/tutorial/) and [docs/architecture/](docs/architecture/).
 
 ```
 question ─► BM25 sparse ─┐
          └► dense (3-large, 1024-d) ─┴─► Qdrant RRF fusion ─► Cohere Rerank 4.0 Pro ─► per-doc cap
                                                                                          │
-  answer with [n] citations ◄── coverage check / repair / abstain ◄── Claude (native citations)
+  answer with [n] citations ◄── coverage check / drop uncited / abstain ◄── Claude (native citations)
 ```
 
 ## Layout
