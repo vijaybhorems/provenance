@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenance: Answer Gallery</title>
+<meta name="description" content="116 real, unedited answers from Provenance, each with its citations, the exact quotes behind them, any sentences deleted for lacking a source, and how an LLM judge scored it.">
+<link rel="canonical" href="https://vijaybhorems.github.io/provenance/gallery/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Provenance">
+<meta property="og:title" content="Provenance: Answer Gallery">
+<meta property="og:description" content="116 real, unedited answers from Provenance, each with its citations, the exact quotes behind them, any sentences deleted for lacking a source, and how an LLM judge scored it.">
+<meta property="og:url" content="https://vijaybhorems.github.io/provenance/gallery/">
+<meta property="og:image" content="https://vijaybhorems.github.io/provenance/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Provenance: every sentence cites its source; any it can't cite is deleted.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f3156;--panel2:#143c66;--ink:#fff;--muted:#c3d6e8;--sky:#8fd3ff;--pink:#ff5c8a;--gold:#ffd27a;--rule:rgba(143,211,255,.22)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--sky)}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:max(5vw,16px)}
+nav.top{display:flex;flex-wrap:wrap;gap:6px 18px;padding-block:18px;font-size:15px;border-bottom:1px solid var(--rule)}
+nav.top a{text-decoration:none;color:var(--muted);padding-block:6px}
+nav.top a:hover{color:var(--ink)}
+nav.top a[aria-current]{color:var(--ink);font-weight:600}
+nav.top .home{color:var(--ink);font-weight:700;margin-right:auto}
+header.hero{padding-block:clamp(36px,6vw,72px) 8px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sky)}
+h1{font-weight:300;font-size:clamp(40px,6vw,64px);line-height:1.04;letter-spacing:-.02em;margin:10px 0 18px}
+h2{font-weight:300;font-size:clamp(28px,4vw,38px);line-height:1.1;letter-spacing:-.01em;margin:56px 0 8px}
+.lede{font-size:20px;color:var(--muted);max-width:62ch;margin:0}
+.sub{color:var(--muted);max-width:66ch;margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:12px;margin:30px 0 8px}
+.stat{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:30px;font-weight:300;letter-spacing:-.01em;line-height:1.1}
+.stat span{font-size:14px;color:var(--muted);line-height:1.35;display:block;margin-top:4px}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0;max-width:80ch}
+/* legend */
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.legend li{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--muted)}
+.legend li b{color:var(--ink);font-weight:600}
+/* card */
+.card{background:var(--panel2);border:1px solid var(--rule);border-radius:18px;padding:22px clamp(16px,3vw,26px);margin:0 0 18px}
+.why{background:rgba(143,211,255,.08);border-left:3px solid var(--sky);border-radius:0 10px 10px 0;padding:10px 14px;margin:0 0 16px;font-size:15.5px;color:var(--ink)}
+.why.miss{border-left-color:var(--pink);background:rgba(255,92,138,.08)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border:1px solid var(--rule);border-radius:999px;padding:2px 10px;color:var(--muted);white-space:nowrap}
+.chip.v-ok{color:var(--bg);background:var(--sky);border-color:var(--sky)}
+.chip.v-part{color:var(--gold);border-color:var(--gold)}
+.chip.v-bad{color:var(--pink);border-color:var(--pink)}
+.chip.v-dec{color:var(--ink);border-color:var(--muted)}
+.chip.time{margin-left:auto;font-weight:400}
+.qid{font-size:13px;color:var(--muted);text-decoration:none}
+.qid:hover{color:var(--sky)}
+.q{font-size:21px;line-height:1.4;font-weight:600;margin:0 0 14px}
+.label{font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sky);margin:18px 0 6px}
+.ans{font-size:17px}
+.ans p{margin:0 0 10px}
+.ans ul{margin:0 0 10px;padding-left:1.2em}
+.ans code{font-size:.9em;background:rgba(143,211,255,.12);border-radius:5px;padding:0 5px}
+.ans.abst{color:var(--muted);font-style:italic}
+button.cn{font:inherit;font-size:12px;font-weight:700;color:var(--bg);background:var(--sky);border:0;border-radius:6px;padding:0 6px;margin:0 1px;vertical-align:2px;cursor:pointer;line-height:1.55}
+button.cn:hover,button.cn:focus-visible{background:#fff;outline:none}
+.srcs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.src{border:1px solid var(--rule);border-radius:12px;padding:10px 14px;transition:background .3s,border-color .3s}
+.src.flash{background:rgba(143,211,255,.16);border-color:var(--sky)}
+.src .h{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline}
+.src .s{grid-column:2}
+.src .n{font-weight:700;color:var(--sky)}
+.src .t{font-weight:600}
+.src .s{font-size:13px;color:var(--muted)}
+.src blockquote{margin:8px 0 0;padding:0 0 0 12px;border-left:2px solid var(--rule);font-size:15px;color:var(--muted);overflow-wrap:anywhere}
+.src blockquote+blockquote{margin-top:6px}
+.src details summary{cursor:pointer;color:var(--sky);font-size:13.5px;list-style:none;display:inline}
+.src details summary::-webkit-details-marker{display:none}
+.src details[open] summary{display:none}
+.drop{list-style:none;margin:0;padding:0}
+.drop li{font-size:15.5px;color:var(--muted);text-decoration:line-through;text-decoration-color:var(--pink);text-decoration-thickness:2px;padding:2px 0}
+.dropnote{font-size:13.5px;color:var(--pink);margin:4px 0 0}
+details.judge{margin-top:16px;border-top:1px solid var(--rule);padding-top:10px}
+details.judge>summary{cursor:pointer;color:var(--sky);font-size:15px;font-weight:600;min-height:32px;display:flex;align-items:center}
+.gold{font-size:15.5px;color:var(--muted);margin:0}
+.facts{list-style:none;margin:0;padding:0;font-size:15px}
+.facts li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:3px 0;color:var(--muted)}
+.facts .ok{color:var(--sky)} .facts .miss{color:var(--gold)} .facts .bad{color:var(--pink)}
+.reason{font-size:15px;color:var(--muted);margin:0}
+.tbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 6px;background:var(--panel)}
+.tbar i{display:block;height:100%}
+.tkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.tkey span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+/* list */
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.vf{display:flex;flex-wrap:wrap;gap:6px}
+.vf button{font:inherit;font-size:14px;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.vf button[aria-pressed=true]{color:var(--bg);background:var(--sky);border-color:var(--sky);font-weight:600}
+select,input[type=search]{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:7px 10px;min-height:38px}
+input[type=search]{flex:1 1 14em}
+.count{font-size:14px;color:var(--muted);margin:12px 0 8px}
+details.row{border-bottom:1px solid var(--rule)}
+details.row>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:12px 1fr auto;gap:12px;align-items:baseline;padding:13px 4px}
+details.row>summary::-webkit-details-marker{display:none}
+details.row>summary:hover .rq{color:var(--sky)}
+.dot{width:10px;height:10px;border-radius:50%;align-self:center}
+.dot.v-ok{background:var(--sky)} .dot.v-part{background:var(--gold)} .dot.v-bad{background:var(--pink)} .dot.v-dec{background:var(--muted)}
+.rq{font-size:16px;line-height:1.4}
+.rt{font-size:13px;color:var(--muted);white-space:nowrap}
+details.row[open]>summary{padding-bottom:6px}
+details.row .card{margin:4px 0 18px}
+details.row .card .q{display:none}
+footer{color:var(--muted);font-size:15px;border-top:1px solid var(--rule);padding-block:22px 48px;margin-top:56px}
+@media (max-width:620px){.filters{position:static}.rt{display:none}details.row>summary{grid-template-columns:12px 1fr}.chip.time{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top" aria-label="Guides">
+  <a class="home" href="../">Provenance</a>
+  <a href="../tutorial/">Field Guide</a>
+  <a href="../architecture/">Walkthrough</a>
+  <a href="./" aria-current="page">Answer Gallery</a>
+  <a href="https://github.com/vijaybhorems/provenance">GitHub</a>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow">Real output, unedited</div>
+  <h1>Answer Gallery</h1>
+  <p class="lede">Every answer Provenance gave in its latest end-to-end eval, exactly as it came out. Each comes with its citations, the quote behind every citation, any sentences deleted for lacking a source, and how an LLM judge scored it, failures included.</p>
+  <div class="stats" id="stats"></div>
+  <p class="note" id="statnote"></p>
+</header>
+
+<section>
+  <h2>How to read a card</h2>
+  <ul class="legend">
+    <li><b>Numbered chips</b> like <button class="cn" tabindex="-1" aria-hidden="true">1</button> in the answer are citations. Click one to highlight its source.</li>
+    <li><b>Quotes</b> under each source are the exact text Claude cited. The system checks they really appear in that document.</li>
+    <li><b>Struck-through sentences</b> were written but deleted before sending, because they cited nothing.</li>
+    <li><b>Judge</b> shows the expected answer, each fact the judge looked for, and the timing of every stage.</li>
+  </ul>
+  <p class="note">The documents belong to Redwood, a made-up AI company in <a href="https://github.com/onyx-dot-app/EnterpriseRAG-Bench">EnterpriseRAG-Bench</a>. "Fully correct" is strict: every expected fact present and nothing contradicting the expected answer. Partly correct answers usually miss one detail.</p>
+</section>
+
+<section>
+  <h2>Six worth a closer look</h2>
+  <p class="sub">Picked to show each behaviour once: a plain lookup, several sources, sources that disagree, declining, deleting, and a failure.</p>
+  <div id="featured"></div>
+</section>
+
+<section>
+  <h2 id="all">All answers</h2>
+  <p class="sub">Filter by verdict or question type, or search the questions and answers. Each row opens into a full card, and its link points straight at it.</p>
+  <div class="filters">
+    <div class="vf" id="vf" role="group" aria-label="Filter by verdict"></div>
+    <select id="tf" aria-label="Filter by question type"></select>
+    <input type="search" id="sf" placeholder="Search questions and answers" aria-label="Search questions and answers">
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div id="list"></div>
+</section>
+
+<footer>
+  Generated by <a href="https://github.com/vijaybhorems/provenance/blob/main/scripts/build_gallery.py">scripts/build_gallery.py</a> from two saved runs with the deployed settings: the 100-question stratified sample and a 20-question conflicting-sources set (16 not already in the sample). Run on 5 December 2026 against the 47,599-document development corpus. Numbers and method: <a href="https://github.com/vijaybhorems/provenance/blob/main/docs/RESULTS.md">RESULTS.md</a>. Dataset: EnterpriseRAG-Bench by DanswerAI, MIT licence.
+  <br>Source on <a href="https://github.com/vijaybhorems/provenance">GitHub</a> · <a href="../">All Provenance guides</a>
+</footer>
+</div>
+
+<script src="answers.js"></script>
+<script>
+(function(){
+const G = window.GALLERY, A = G.answers, byId = Object.fromEntries(A.map(a => [a.id, a]));
+const TYPES = {
+  basic: "Basic lookup", semantic: "Loosely worded", intra_document_reasoning: "Reasoning across one document",
+  project_related: "Across a project", constrained: "Narrowed by conditions", conflicting_info: "Sources disagree",
+  completeness: "Find every document", miscellaneous: "Informal documents", high_level: "Company-wide summary",
+  info_not_found: "Not in the documents"
+};
+const SRC = {google_drive: "Google Drive", confluence: "Confluence", jira: "Jira", linear: "Linear", slack: "Slack",
+  gmail: "Gmail", github: "GitHub", hubspot: "HubSpot", fireflies: "Meeting transcript"};
+const FEATURED = [
+  ["qst_0011", "The simplest case. One document, and each sentence rests on one exact line from it. Click a chip to see which.", 0],
+  ["qst_0142", "Pulls three documents from Confluence and Linear and says plainly that they give different figures, instead of quietly picking one. A sentence claiming which documents were newer cited nothing, so it was deleted.", 0],
+  ["qst_0423", "Two tickets disagree: 18 months or 12. The answer leads with the newer figure, still cites the older one, and quotes the dated comment that settles it.", 0],
+  ["qst_0483", "The documents don't say. Rather than invent a blockchain and a contract address, it declines. The judge counts that as correct.", 0],
+  ["qst_0421", "Deletion at work. Two sentences had no citation: a summary line repeating the answer, and a claim about which runbook is newer. Both were removed, and the answer still holds because every fact it needs is quoted.", 0],
+  ["qst_0496", "Where it goes wrong. The documents can't answer this, and the model did hedge, but its hedges (\"The documents don't confirm built-in Teams support\") cited nothing, so the citation check deleted them. What was left reads as more confident than it should. A known cost of the strict rule.", 1]
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function verdict(a){
+  if (a.type === "info_not_found") return a.abstained ? {k:"ok", l:"Correctly declined"} : {k:"bad", l:"Should have declined"};
+  if (a.abstained) return {k:"dec", l:"Declined to answer"};
+  if (a.correct) return {k:"ok", l:"Fully correct"};
+  if (a.contradiction) return {k:"bad", l:"Contradicts expected"};
+  const f = a.facts.filter(x => x.verdict === "supported").length;
+  return {k:"part", l:`Partly correct · ${f} of ${a.facts.length} facts`};
+}
+const VKEYS = {all:"All", ok:"Correct", part:"Partly correct", bad:"Wrong", dec:"Declined"};
+
+function inline(s){
+  return s.replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+          .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+          .replace(/\[(\d+)\]/g, '<button type="button" class="cn" data-n="$1" aria-label="Show source $1">$1</button>');
+}
+function md(text){
+  const out = []; let list = null;
+  for (const raw of esc(text).split("\n")){
+    const line = raw.trim();
+    const li = line.match(/^[-*]\s+(.*)/);
+    if (li){ if (!list){ list = []; } list.push(`<li>${inline(li[1])}</li>`); continue; }
+    if (list){ out.push(`<ul>${list.join("")}</ul>`); list = null; }
+    if (line) out.push(`<p>${inline(line)}</p>`);
+  }
+  if (list) out.push(`<ul>${list.join("")}</ul>`);
+  return out.join("");
+}
+function quote(q, source){
+  // Chunks carry a metadata header ("[source] title | author ... --- body"); the body is what matters to a reader.
+  if (q.startsWith(`[${source}]`) && q.includes(" --- ")) q = "… " + q.slice(q.indexOf(" --- ") + 5);
+  if (q.length <= 320) return `<blockquote>${esc(q)}</blockquote>`;
+  return `<blockquote>${esc(q.slice(0, 300))}<details><summary> … show the rest</summary>${esc(q.slice(300))}</details></blockquote>`;
+}
+const TC = [["encode","Embed","#5aa9e6"],["search","Search","#8fd3ff"],["title_hop","Title hop","#c3d6e8"],["rerank","Rerank","#ffd27a"],["generate","Claude","#ff5c8a"]];
+function card(a, why, miss){
+  const v = verdict(a), t = a.timings || {};
+  const srcs = [...new Set(a.cites.map(c => SRC[c.source] || c.source))];
+  let h = `<article class="card" data-id="${a.id}">`;
+  if (why) h += `<p class="why${miss ? " miss" : ""}">${esc(why)}</p>`;
+  h += `<div class="meta"><span class="chip v-${v.k}">${esc(v.l)}</span><span class="chip">${esc(TYPES[a.type] || a.type)}</span>`;
+  h += srcs.map(s => `<span class="chip">${esc(s)}</span>`).join("");
+  if (t.total) h += `<span class="chip time">${(t.total/1000).toFixed(1)} s</span>`;
+  h += `<a class="qid" href="#${a.id}" title="Link to this answer">${a.id}</a></div>`;
+  h += `<p class="q">${esc(a.q)}</p><div class="label">Answer</div>`;
+  h += `<div class="ans${a.abstained ? " abst" : ""}">${md(a.answer)}</div>`;
+  if (a.dropped.length){
+    h += `<div class="label">Deleted before sending</div><ul class="drop">${a.dropped.map(d => `<li>${esc(d)}</li>`).join("")}</ul>`;
+    h += `<p class="dropnote">No citation, so ${a.dropped.length === 1 ? "this sentence was" : "these sentences were"} removed.</p>`;
+  }
+  if (a.cites.length){
+    h += `<div class="label">Sources</div><ol class="srcs">`;
+    for (const c of a.cites){
+      h += `<li class="src" data-n="${c.n}"><div class="h"><span class="n">[${c.n}]</span><span class="t">${esc(c.title)}</span><span class="s">${esc(SRC[c.source] || c.source)} · ${esc(c.doc_id)}</span></div>`;
+      h += c.quotes.map(q => quote(q, c.source)).join("") + `</li>`;
+    }
+    h += `</ol>`;
+  }
+  h += `<details class="judge"><summary>Judge and timing</summary><div class="label">Expected answer</div><p class="gold">${esc(a.gold)}</p>`;
+  if (a.type !== "info_not_found" && a.facts.length){
+    const icon = {supported:["ok","✓","found"], missing:["miss","–","missing"], contradicted:["bad","✗","contradicted"]};
+    h += `<div class="label">Facts the judge looked for</div><ul class="facts">` + a.facts.map(f => {
+      const [cls, sym, word] = icon[f.verdict] || ["miss","–","not checked"];
+      return `<li><span class="${cls}" aria-label="${word}">${sym}</span><span>${esc(f.text)}</span></li>`;
+    }).join("") + `</ul>`;
+  }
+  h += `<div class="label">Judge's reason</div><p class="reason">${esc(a.reason === "abstention check" ? "Scored by rule, not by the LLM judge: for a question the documents can't answer, declining is correct and anything else is wrong." : a.reason === "system abstained" ? "The system declined, so no facts were found." : a.reason)}</p>`;
+  if (t.total){
+    h += `<div class="label">Time per stage · ${(t.total/1000).toFixed(1)} s total</div><div class="tbar" role="img" aria-label="${TC.map(([k,l]) => `${l} ${t[k]||0} ms`).join(", ")}">`;
+    h += TC.map(([k,,c]) => `<i style="width:${100*(t[k]||0)/t.total}%;background:${c}"></i>`).join("") + `</div><div class="tkey">`;
+    h += TC.map(([k,l,c]) => `<span style="--c:${c}">${l} ${t[k]||0} ms</span>`).join("") + `</div>`;
+  }
+  return h + `</details></article>`;
+}
+
+// stats from the 100-question sample, which is the stratified one
+const run = G.runs.find(r => r.set === "sample100"), m = run.metrics, pct = x => Math.round(100*x) + "%";
+document.getElementById("stats").innerHTML = [
+  [pct(m.fact_recall), "of expected facts present in the answer"],
+  [pct(m.correct), "fully correct (every fact, no contradiction)"],
+  [pct(m["recall@10"]), "of expected documents found in the top 10"],
+  [pct(m.citation_precision), "of cited documents are ones the benchmark expected"],
+  [(run.p50_total_ms/1000).toFixed(1) + " s", "median time per answer"]
+].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+document.getElementById("statnote").textContent = `Scores are for the ${run.n}-question stratified sample, which is the one that represents the benchmark. The 16 extra conflicting-sources questions are shown below but left out of these numbers. Timings were measured from a laptop; the Cloud Run deployment's median is 5.5 s.`;
+
+document.getElementById("featured").innerHTML = FEATURED.map(([id, why, miss]) => card(byId[id], why, miss)).join("");
+
+// list + filters
+const state = {v:"all", t:"all", s:""};
+const order = Object.keys(TYPES);
+const vf = document.getElementById("vf"), tf = document.getElementById("tf"), sf = document.getElementById("sf");
+vf.innerHTML = Object.entries(VKEYS).map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === "all"}">${l} <span></span></button>`).join("");
+const typeCounts = {}; A.forEach(a => typeCounts[a.type] = (typeCounts[a.type] || 0) + 1);
+tf.innerHTML = `<option value="all">All question types</option>` + order.filter(t => typeCounts[t]).map(t => `<option value="${t}">${TYPES[t]} (${typeCounts[t]})</option>`).join("");
+const sorted = [...A].sort((x, y) => order.indexOf(x.type) - order.indexOf(y.type) || x.id.localeCompare(y.id));
+const list = document.getElementById("list");
+list.innerHTML = sorted.map(a => {
+  const v = verdict(a);
+  return `<details class="row" id="${a.id}" data-v="${v.k}" data-t="${a.type}"><summary><span class="dot v-${v.k}" title="${esc(v.l)}"></span><span class="rq">${esc(a.q)}</span><span class="rt">${esc(TYPES[a.type])}</span></summary></details>`;
+}).join("");
+const hay = Object.fromEntries(A.map(a => [a.id, (a.q + " " + a.answer).toLowerCase()]));
+function apply(){
+  let n = 0; const vc = {all:0, ok:0, part:0, bad:0, dec:0};
+  for (const d of list.children){
+    const okT = state.t === "all" || d.dataset.t === state.t;
+    const okS = !state.s || hay[d.id].includes(state.s);
+    if (okT && okS){ vc.all++; vc[d.dataset.v]++; }
+    const show = okT && okS && (state.v === "all" || d.dataset.v === state.v);
+    d.hidden = !show; if (show) n++;
+  }
+  vf.querySelectorAll("button").forEach(b => { b.querySelector("span").textContent = vc[b.dataset.v]; b.setAttribute("aria-pressed", b.dataset.v === state.v); });
+  document.getElementById("count").textContent = `Showing ${n} of ${A.length} answers`;
+}
+vf.addEventListener("click", e => { const b = e.target.closest("button"); if (b){ state.v = b.dataset.v; apply(); } });
+tf.addEventListener("change", () => { state.t = tf.value; apply(); });
+sf.addEventListener("input", () => { state.s = sf.value.trim().toLowerCase(); apply(); });
+list.addEventListener("toggle", e => {
+  const d = e.target;
+  if (d.open && !d.querySelector(".card")) d.insertAdjacentHTML("beforeend", card(byId[d.id]));
+}, true);
+apply();
+
+// citation chips highlight their source within the same card
+document.addEventListener("click", e => {
+  const b = e.target.closest("button.cn[data-n]"); if (!b) return;
+  const src = b.closest(".card")?.querySelector(`.src[data-n="${b.dataset.n}"]`); if (!src) return;
+  src.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest"});
+  src.classList.remove("flash"); void src.offsetWidth; src.classList.add("flash");
+  setTimeout(() => src.classList.remove("flash"), 1600);
+});
+
+// deep links: #qst_0123 opens that row
+function openHash(){
+  const id = decodeURIComponent(location.hash.slice(1)); const d = document.getElementById(id);
+  if (d && d.matches("details.row")){
+    if (d.hidden){ state.v = "all"; state.t = "all"; state.s = ""; tf.value = "all"; sf.value = ""; apply(); }
+    d.open = true; d.scrollIntoView({block: "start"});
+  }
+}
+// keep anchored rows clear of the sticky filter bar, for the browser's own hash jump too
+const pad = () => { const f = document.querySelector(".filters"); document.documentElement.style.scrollPaddingTop = (getComputedStyle(f).position === "sticky" ? f.offsetHeight + 8 : 16) + "px"; };
+pad(); window.addEventListener("resize", pad);
+window.addEventListener("hashchange", openHash); openHash();
+})();
+</script>
+</body>
+</html>

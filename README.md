@@ -11,6 +11,7 @@ Evaluated on [EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG
 * **Why each choice was made:** [docs/DECISIONS.md](docs/DECISIONS.md)
 * **What the evals measured:** [docs/RESULTS.md](docs/RESULTS.md)
 * **Beginner guides (with quizzes), at [vijaybhorems.github.io/provenance](https://vijaybhorems.github.io/provenance/):** [Field Guide](https://vijaybhorems.github.io/provenance/tutorial/) for the ideas and decisions, and the [Architecture and Code Walkthrough](https://vijaybhorems.github.io/provenance/architecture/) for how the code fits together. Sources in [docs/tutorial/](docs/tutorial/) and [docs/architecture/](docs/architecture/).
+* **Real answers:** the [Answer Gallery](https://vijaybhorems.github.io/provenance/gallery/) shows all 116 answers from the latest eval, with their citations, quotes, deleted sentences and judge verdicts. Rebuild it with `uv run python scripts/build_gallery.py`.
 
 ```
 question ─► BM25 sparse ─┐
