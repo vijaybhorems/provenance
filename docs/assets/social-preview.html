@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=block" rel="stylesheet">
+<style>
+:root{--bg:#0a2540;--panel:#0f3156;--panel2:#143c66;--ink:#fff;--muted:#c3d6e8;--sky:#8fd3ff;--pink:#ff5c8a;--rule:rgba(143,211,255,.22)}
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:640px;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;position:relative}
+body:before{content:"";position:absolute;inset:0;background:radial-gradient(900px 500px at 92% 8%,rgba(143,211,255,.14),transparent 60%),radial-gradient(700px 420px at 0% 100%,rgba(255,92,138,.10),transparent 60%)}
+.page{position:absolute;inset:64px 72px 56px;display:grid;grid-template-columns:1fr 470px;grid-template-rows:1fr auto;column-gap:56px;row-gap:34px}
+.eyebrow{font-size:17px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)}
+h1{font-weight:300;font-size:118px;line-height:1;letter-spacing:-.035em;margin:18px 0 22px}
+.tag{font-size:29px;line-height:1.35;color:var(--muted);max-width:21em}
+.tag b{color:var(--ink);font-weight:600}
+.card{align-self:center;background:var(--panel2);border:1px solid var(--rule);border-radius:22px;padding:26px 28px 24px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.q{font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sky);margin-bottom:12px}
+.s{font-size:22px;line-height:1.45;margin-bottom:10px;white-space:nowrap}
+.c{display:inline-block;font-size:14px;font-weight:700;color:var(--bg);background:var(--sky);border-radius:6px;padding:1px 7px;vertical-align:3px;margin-left:4px}
+.x{font-size:22px;line-height:1.45;color:var(--muted);text-decoration:line-through;text-decoration-color:var(--pink);text-decoration-thickness:2px}
+.why{display:inline-block;margin-top:8px;font-size:15px;font-weight:700;color:var(--pink);border:1.5px solid var(--pink);border-radius:999px;padding:3px 12px}
+.src{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);font-size:15px;color:var(--muted);line-height:1.6}
+.src span{color:var(--sky);font-weight:700;margin-right:6px}
+.flow{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600}
+.flow i{font-style:normal;padding:9px 16px;border:1.5px solid var(--rule);border-radius:12px;background:rgba(15,49,86,.8)}
+.flow i.k{border-color:var(--sky);color:var(--sky)}
+.flow em{font-style:normal;color:var(--sky);opacity:.8}
+.flow .url{margin-left:auto;font-weight:400;color:var(--muted);font-size:18px}
+</style></head>
+<body><div class="page">
+  <div>
+    <div class="eyebrow">Question answering with enforced citations</div>
+    <h1>Provenance</h1>
+    <p class="tag">Answers questions over a company's Slack, email, Jira and docs. <b>Every sentence cites its source</b>; any it can't cite is deleted.</p>
+  </div>
+  <div class="card">
+    <div class="q">Answer</div>
+    <p class="s">The launch moved to March.<span class="c">1</span></p>
+    <p class="s">The load test failed twice in February.<span class="c">2</span></p>
+    <p class="x">It will cut infra costs by 40%.</p>
+    <span class="why">No source found: removed</span>
+    <div class="src"><span>[1]</span>#eng-platform, Slack thread<br><span>[2]</span>JIRA-4812, load test report</div>
+  </div>
+  <div class="flow">
+    <i>BM25 + dense</i><em>→</em><i>Title hop</i><em>→</em><i>Rerank</i><em>→</em><i>Claude</i><em>→</em><i class="k">Quote check</i>
+    <span class="url">github.com/vijaybhorems/provenance</span>
+  </div>
+</div></body></html>
